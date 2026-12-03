@@ -1,0 +1,79 @@
+name: Gate
+
+# The one check that runs on EVERY pull request: any target branch, any files.
+# It works out what changed, calls the existing CI workflows for those parts, and reports
+# a single result. Skipped parts count as passing; a failed or cancelled part fails the gate.
+# Rollout: it only reports for now, next to the old per-part CI. Once it has agreed with that
+# CI on several pull requests, the old pull_request triggers go and the gate becomes required.
+on:
+  pull_request:
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.diff.outputs.frontend }}
+      backend: ${{ steps.diff.outputs.backend }}
+      core: ${{ steps.diff.outputs.core }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Which parts changed
+        id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files=$(git diff --name-only "$BASE" HEAD)
+          echo "Changed files:"; echo "$files"
+          has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
+          # A change to any workflow runs everything: the checks themselves changed.
+          workflows='^\.github/workflows/'
+          # Same paths as the triggers in ci-frontend.yml, ci-backend.yml and ci-core.yml.
+          frontend=$(has "^frontend/|$workflows")
+          backend=$(has "^backend/|^frontend/src/test/demo-catalog\.json$|^frontend/src/content/gallery/will-see\.json$|^docker-compose(\.prod)?\.yml$|$workflows")
+          core=$(has "^backend/coroutine-viz-core/|$workflows")
+          echo "frontend=$frontend backend=$backend core=$core"
+          {
+            echo "frontend=$frontend"
+            echo "backend=$backend"
+            echo "core=$core"
+          } >> "$GITHUB_OUTPUT"
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/ci-frontend.yml
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    uses: ./.github/workflows/ci-backend.yml
+
+  core:
+    needs: changes
+    if: needs.changes.outputs.core == 'true'
+    uses: ./.github/workflows/ci-core.yml
+
+  smoke:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true'
+    uses: ./.github/workflows/smoke.yml
+
+  gate:
+    needs: [changes, frontend, backend, core, smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: One result for the whole pull request
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "Results (changes, frontend, backend, core, smoke): $RESULTS"
+          if [ "$FAILED" = "true" ]; then
+            echo "Gate failed: at least one check failed or was cancelled."
+            exit 1
+          fi
+          echo "Gate passed: every check passed or was not needed."
