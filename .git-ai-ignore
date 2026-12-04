@@ -1,0 +1,15 @@
+# Files git-ai leaves out of its AI/human line counts: they are written by a
+# tool, not by a person or an AI. Same syntax as .gitignore.
+# git-ai already skips lock files, node_modules, snapshots, *.min.css, *.map.
+
+# Generated from the backend's OpenAPI spec (`pnpm generate` in shared/api-types)
+shared/api-types/generated.ts
+
+# Rebuilt by every backend build (Swagger UI page)
+backend/docs/index.html
+backend/docs/.swagger-codegen/**
+
+# Gradle wrapper, written by `gradle wrapper`
+**/gradlew
+**/gradlew.bat
+**/gradle/wrapper/**
