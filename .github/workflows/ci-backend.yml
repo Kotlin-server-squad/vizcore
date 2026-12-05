@@ -20,7 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        java: [17, 21]
+        # The Java the tests run on. Gradle itself always runs on Java 25
+        # (backend/gradle/gradle-daemon-jvm.properties); -PtestJdk picks the test JVM.
+        # 17: the SDK libraries (core, client, agent) go into users' apps, which may run on
+        #     Java 17, so their tests run on a real Java 17. The app and the CLI need Java 25.
+        # 25: every check and every test.
+        java: [17, 25]
     defaults:
       run:
         working-directory: backend
@@ -44,27 +49,36 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
+          java-version: 25
           cache: gradle
 
       - name: Grant execute permission
         run: chmod +x gradlew
 
       - name: ktlint
+        if: matrix.java == 25
         run: ./gradlew ktlintCheck
 
       - name: detekt
+        if: matrix.java == 25
         run: ./gradlew detekt
 
-      - name: Test
+      - name: Test (all, on Java 25)
+        if: matrix.java == 25
         env:
           VIZCORE_PG_URL: jdbc:postgresql://localhost:5432/postgres
           VIZCORE_PG_USER: postgres
           VIZCORE_PG_PASSWORD: vizcore
         run: ./gradlew test
 
+      # Each test task logs "<task> runs on Java <version>": the log proves which Java ran.
+      - name: Test (SDK libraries, on Java 17)
+        if: matrix.java == 17
+        run: ./gradlew :coroutine-viz-core:test :coroutine-viz-client:test :coroutine-viz-agent:test -PtestJdk=17
+
       - name: Bytecode guard (JVM-17 floor)
         run: ./gradlew checkBytecode
 
       - name: Build
+        if: matrix.java == 25
         run: ./gradlew build
