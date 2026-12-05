@@ -1,6 +1,7 @@
 {
   "name": "visualizer-for-coroutines",
   "private": true,
+  "packageManager": "pnpm@10.28.0",
   "scripts": {
     "dev": "docker compose up",
     "dev:fe": "cd frontend && pnpm dev",
