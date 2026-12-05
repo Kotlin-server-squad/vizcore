@@ -98,7 +98,8 @@ if [ "$dry_run" = true ]; then
 fi
 
 # --- run -------------------------------------------------------------------------------------
-logs="${TMPDIR:-/tmp}/vizcore-verify"
+logs="${TMPDIR:-/tmp}"
+logs="${logs%/}/vizcore-verify"   # macOS TMPDIR ends in a slash
 mkdir -p "$logs"
 failed=""
 count=0
