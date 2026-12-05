@@ -11,8 +11,8 @@ required check, `main` not protected, one code owner, 69 real waits in tests.
 
 | # | Lesson | Level | State |
 |---|--------|-------|-------|
-| 1 | Map: `AGENTS.md`, `CLAUDE.md` shim, `.agents/skills` | 1 | in progress |
-| 1b | git-ai: who wrote which line (notes in `refs/notes/ai`) | - | planned |
+| 1 | Map: `AGENTS.md`, `CLAUDE.md` shim, `.agents/skills` | 1 | done (#336) |
+| 1b | git-ai: who wrote which line (notes in `refs/notes/ai`) | - | in progress |
 | 2 | Pin toolchains (Java, Node, pnpm), one bootstrap | 1 | planned |
 | 3 | `scripts/verify.sh` with `--changed`, `--fast`, `--full`, terse output | 1 | planned |
 | 4 | Deterministic tests: virtual time, flaky quarantine, no silent skips | 2 | planned |
@@ -40,3 +40,8 @@ required check, `main` not protected, one code owner, 69 real waits in tests.
 - **2026-12-04 `.planning/` stays local.** Its 28 tracked GSD files (phases 8-15, last changed
   2026-07-10) were stale, so git stops tracking them (`git rm -r --cached`); they stay in history.
   A stale plan misleads an agent more than no plan.
+- **2026-12-04 git-ai CI is pinned.** `git ai ci github install` writes a workflow that runs
+  `curl https://usegitai.com/install.sh | bash` (latest version, no checksum) in a job with
+  `contents: write`. `.github/workflows/git-ai.yaml` instead downloads one release binary from
+  GitHub and checks its sha256; upgrade by changing the version and the checksum together.
+  `.git-ai-ignore` lists vizcore's generated files so they don't count as AI or human lines.
