@@ -2,8 +2,8 @@
 <!-- A map, not a manual. Keep under 100 lines. Only what an agent cannot learn by reading the repo. -->
 <!-- Nested AGENTS.md files add per-directory detail; the nearest one wins. -->
 
-vizcore: a Kotlin coroutine visualizer. `backend/` (Kotlin 2.2, Ktor 3.3, Gradle),
-`frontend/` (React 19, TypeScript, Vite, pnpm), `shared/api-types/` (types generated from the
+vizcore: a Kotlin coroutine visualizer. `backend/` (Kotlin 2.3, Ktor 3.3, Gradle, Java 25),
+`frontend/` (React 19, TypeScript, Vite, pnpm 10, Node 24), `shared/api-types/` (types generated from the
 backend's OpenAPI spec). Start with `README.md`; decisions are in `docs/adr/`.
 Backend layers: instrumentation wrappers (VizScope, VizMutex, ...) emit events, an event store
 and projections build each session, the frontend reads them over SSE.
