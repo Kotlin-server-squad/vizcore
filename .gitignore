@@ -29,10 +29,12 @@ backend/.intellijPlatform/
 .DS_Store
 Thumbs.db
 
-# AI tooling — kept locally, never committed
-.claude/
+# AI tooling: personal files stay local; shared files (AGENTS.md, CLAUDE.md shim,
+# .agents/skills, the .claude/skills link) are tracked
+.claude/*
+!.claude/skills
 .planning/
-/CLAUDE.md
+CLAUDE.local.md
 
 # Git backups
 .git-backup/
