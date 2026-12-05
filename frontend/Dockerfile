@@ -8,18 +8,20 @@
 # architecture, so a multi-arch build (deploy.yml, #269) runs `pnpm build` once, natively, and
 # only the nginx stage is produced per platform. It has no RUN step, so nothing runs emulated.
 FROM --platform=$BUILDPLATFORM node:24-slim AS base
-# Pin pnpm 9 — the version .github/workflows/ci-frontend.yml installs, and the one
-# frontend/pnpm-lock.yaml was written by (lockfileVersion 9.0). `corepack enable pnpm` without
-# a version activates the newest release instead, and pnpm 10+ aborts
-# `install --frozen-lockfile` with ERR_PNPM_IGNORED_BUILDS because frontend/package.json
-# carries no onlyBuiltDependencies allow-list for @swc/core, esbuild and msw.
-RUN npm install -g pnpm@9
+# Pin pnpm to the exact version in the `packageManager` field of package.json and
+# frontend/package.json, which CI's pnpm/action-setup also reads. Keep the three in step: a
+# different pnpm here would install with a different resolver than the one CI tested.
+# pnpm 10 runs dependency build scripts only for the packages in frontend/pnpm-workspace.yaml's
+# onlyBuiltDependencies (@swc/core, esbuild, msw), so the deps stage copies that file too.
+RUN npm install -g pnpm@10.28.0
 
 FROM base AS deps
 WORKDIR /app/frontend
 # .npmrc too: its shamefully-hoist puts @heroui/theme at node_modules/@heroui/theme, the path
 # tailwind.config.ts scans for HeroUI's classes. Without it the image's CSS has none of them (#266).
-COPY frontend/package.json frontend/pnpm-lock.yaml frontend/.npmrc ./
+# pnpm-workspace.yaml carries the onlyBuiltDependencies allow-list; without it pnpm 10 skips the
+# build scripts of @swc/core, esbuild and msw.
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/.npmrc frontend/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 FROM base AS build
