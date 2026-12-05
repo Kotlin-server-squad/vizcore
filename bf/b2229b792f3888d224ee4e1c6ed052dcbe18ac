@@ -1,0 +1,25 @@
+.github/workflows/ci-frontend.yml
+  s_b6af1355f484ad::t_5a384a1f8312d2 21,26
+.github/workflows/deploy-docs.yml
+  s_b6af1355f484ad::t_c924e7289d343b 32
+.github/workflows/deploy.yml
+  s_b6af1355f484ad::t_dc7be68e7040da 46
+.github/workflows/release.yml
+  s_b6af1355f484ad::t_ee3e0f8ba994af 106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bfb2229b792f3888d224ee4e1c6ed052dcbe18ac",
+  "prompts": {},
+  "sessions": {
+    "s_b6af1355f484ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4389665-5453-4a99-9c54-c38dded64e64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}
