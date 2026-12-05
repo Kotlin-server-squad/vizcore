@@ -44,7 +44,8 @@ BACKEND_PORT=18081 FRONTEND_PORT=13001 docker compose up
 
 ### (b) Locally, without Docker
 
-Needs **JDK 25**, **Node 24+** (`frontend/package.json` `engines`) and **pnpm**.
+Needs **JDK 25**, **Node 24** (pinned in `.nvmrc`: `nvm use`) and **pnpm 10.28.0** (pinned in the
+`packageManager` field of `package.json`; `corepack enable pnpm` picks it up).
 
 ```bash
 # terminal 1 — backend on :8080

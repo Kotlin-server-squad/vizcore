@@ -36,16 +36,17 @@ For the short version — what vizcore is, the two-command quickstart, the SDK s
 
 | Requirement | Version | Check Command |
 |-------------|---------|---------------|
-| Node.js | 24.0.0+ | `node --version` |
-| pnpm | 9.0.0+ | `pnpm --version` |
+| Node.js | 24 (pinned in `.nvmrc`) | `node --version` |
+| pnpm | 10.28.0 (pinned in `packageManager`) | `pnpm --version` |
 
 **Installing pnpm:**
 ```bash
-# Using Corepack (recommended, ships with Node)
+# Using Corepack (recommended, ships with Node): it reads the pinned version from the
+# packageManager field of package.json
 corepack enable pnpm
 
 # Or via npm
-npm install -g pnpm
+npm install -g pnpm@10.28.0
 ```
 
 ---
@@ -265,7 +266,7 @@ Use with `foreman`, `overmind`, or similar tools.
 |---------|----------|
 | Port 3000 in use | `lsof -i :3000` to find process, kill it |
 | pnpm not found | `corepack enable pnpm` or `npm i -g pnpm` |
-| Node version too old | Install Node 24+ via nvm: `nvm install 24` |
+| Node version too old | Install Node 24 via nvm: `nvm install` then `nvm use` (both read `.nvmrc`) |
 | API calls fail (CORS) | Ensure backend is running on port 8080 |
 | Type errors | Run `pnpm build` to see all TS errors |
 
