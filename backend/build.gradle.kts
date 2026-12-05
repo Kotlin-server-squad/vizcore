@@ -105,9 +105,10 @@ dependencies {
 // -PtestJdk=<version> picks another: CI runs `./gradlew test -PtestJdk=17` to prove the SDK works
 // on its Java 17 floor. Every test task logs the Java it really starts, so a CI log shows it.
 val testJdk = providers.gradleProperty("testJdk").map { it.toInt() }
-val testJdkLauncher = testJdk.flatMap { version ->
-    javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(version) }
-}
+val testJdkLauncher =
+    testJdk.flatMap { version ->
+        javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(version) }
+    }
 allprojects {
     tasks.withType<Test>().configureEach {
         if (testJdk.isPresent) javaLauncher = testJdkLauncher
