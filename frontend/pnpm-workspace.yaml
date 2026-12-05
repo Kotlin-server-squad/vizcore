@@ -1,9 +1,14 @@
 packages:
   - '.'
 
-# pnpm 10 runs no dependency build scripts unless the package is listed here, and
-# `install --frozen-lockfile` aborts with ERR_PNPM_IGNORED_BUILDS on any it skipped.
+# pnpm 10 runs no dependency build scripts unless the package is listed here. These are all
+# the dependencies that have one (`pnpm ignored-builds` must print none after an install):
+# - @heroui/shared-utils: its postinstall swaps in the React 19 build. Without it,
+#   getInertValue returns "" instead of true and HeroUI Tabs' hidden panels are not inert.
+# - @swc/core, esbuild: fetch their native binaries.
+# - msw: its postinstall copies the service worker to package.json msw.workerDirectory (unset here).
 onlyBuiltDependencies:
+  - '@heroui/shared-utils'
   - '@swc/core'
   - esbuild
   - msw
