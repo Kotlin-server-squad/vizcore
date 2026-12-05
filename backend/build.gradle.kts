@@ -9,7 +9,7 @@ plugins {
     id("io.ktor.plugin") version "3.3.2"
     id("org.jetbrains.kotlin.plugin.serialization") version "2.4.0"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
-    id("io.gitlab.arturbosch.detekt") version "1.23.8"
+    id("dev.detekt") version "2.0.0-alpha.7"
 }
 
 detekt {
@@ -99,6 +99,23 @@ dependencies {
     // OTel in-memory span exporter for Wave 0 span-shape assertions (plans 02/03) —
     // version inherited from the opentelemetry-bom above. Backend-only (D-12).
     testImplementation("io.opentelemetry:opentelemetry-sdk-testing")
+}
+
+// Tests run on the Java Gradle runs on (25, gradle/gradle-daemon-jvm.properties) unless
+// -PtestJdk=<version> picks another: CI runs `./gradlew test -PtestJdk=17` to prove the SDK works
+// on its Java 17 floor. Every test task logs the Java it really starts, so a CI log shows it.
+val testJdk = providers.gradleProperty("testJdk").map { it.toInt() }
+val testJdkLauncher = testJdk.flatMap { version ->
+    javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(version) }
+}
+allprojects {
+    tasks.withType<Test>().configureEach {
+        if (testJdk.isPresent) javaLauncher = testJdkLauncher
+        doFirst {
+            val jvm = javaLauncher.get().metadata
+            logger.lifecycle("$path runs on Java ${jvm.javaRuntimeVersion} (${jvm.installationPath})")
+        }
+    }
 }
 
 tasks.named<Test>("test") {

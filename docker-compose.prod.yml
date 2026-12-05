@@ -59,7 +59,7 @@ services:
       - JWT_SECRET=${JWT_SECRET:-}
       - JAVA_OPTS=${JAVA_OPTS:--Xmx512m -Xms256m}
     healthcheck:
-      # Same readiness probe as the dev stack; curl ships with eclipse-temurin:21-jre.
+      # Same readiness probe as the dev stack; curl ships with eclipse-temurin:25-jre.
       test: ["CMD", "curl", "-f", "http://localhost:8080/api/ready"]
       interval: 10s
       timeout: 5s

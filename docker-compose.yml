@@ -20,7 +20,7 @@ services:
       - LOOK_SURVEY_URL=${LOOK_SURVEY_URL:-}
     healthcheck:
       # /api/ready is the readiness probe (HealthRoutes); "/" is not a route and would make
-      # `curl -f` fail forever. curl ships with the eclipse-temurin:21-jre runtime image.
+      # `curl -f` fail forever. curl ships with the eclipse-temurin:25-jre runtime image.
       test: ["CMD", "curl", "-f", "http://localhost:8080/api/ready"]
       interval: 10s
       timeout: 5s

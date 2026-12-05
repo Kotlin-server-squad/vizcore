@@ -71,7 +71,7 @@ at each path below:
 
 | Image | User (uid:gid) | Must be writable |
 |---|---|---|
-| backend (`eclipse-temurin:21-jre`) | `10001:10001` | `/tmp`, and `/app/docs`: Ktor's OpenAPI page (`/openapi`) generates its HTML there at every start |
+| backend (`eclipse-temurin:25-jre`) | `10001:10001` | `/tmp`, and `/app/docs`: Ktor's OpenAPI page (`/openapi`) generates its HTML there at every start |
 | frontend (`nginxinc/nginx-unprivileged`, port 3000) | `101:101` (nginx) | `/tmp`: nginx's pid file and temp files |
 
 Both log to stdout; nothing else is written. `STORAGE_TYPE=database` with the default H2 file URL

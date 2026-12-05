@@ -44,12 +44,12 @@ BACKEND_PORT=18081 FRONTEND_PORT=13001 docker compose up
 
 ### (b) Locally, without Docker
 
-Needs **JDK 21**, **Node 24+** (`frontend/package.json` `engines`) and **pnpm**.
+Needs **JDK 25**, **Node 24+** (`frontend/package.json` `engines`) and **pnpm**.
 
 ```bash
 # terminal 1 — backend on :8080
 cd backend
-export JAVA_HOME=$(/usr/libexec/java_home -v 21)   # macOS; otherwise point JAVA_HOME at a JDK 21
+export JAVA_HOME=$(/usr/libexec/java_home -v 25)   # macOS; otherwise point JAVA_HOME at a JDK 25
 ./gradlew :run
 
 # terminal 2 — frontend on :3000, proxying /api to :8080

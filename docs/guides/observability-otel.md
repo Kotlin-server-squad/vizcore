@@ -20,7 +20,7 @@ variables (all default-off / safe defaults):
 | `OTEL_SERVICE_NAME`   | `observability.otel.serviceName`    | `coroutine-visualizer`   |
 | `OTEL_SAMPLING_RATIO` | `observability.otel.samplingRatio`  | `1.0`                    |
 
-To run the backend with OTel ON, pointing at a locally-running collector (JDK 21 — see project
+To run the backend with OTel ON, pointing at a locally-running collector (JDK 25 — see project
 conventions):
 
 ```bash
@@ -67,7 +67,7 @@ spans are visible in **both** Jaeger and Zipkin (not either/or):
 
 1. Start the topology: `docker compose -f docker-compose.observability.yml up -d` and wait for
    all three containers to be healthy.
-2. Run the backend with OTel ON (see above), from `backend/` with JDK 21.
+2. Run the backend with OTel ON (see above), from `backend/` with JDK 25.
 3. Drive a coroutine scenario — e.g. POST a scenario via the existing scenarios route, or connect
    the demo app — so coroutines are created → suspended → completed / failed / cancelled.
 4. Open the **Jaeger UI** at <http://localhost:16686>, select service `coroutine-visualizer`,
