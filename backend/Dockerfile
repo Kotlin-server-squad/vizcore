@@ -53,8 +53,8 @@ RUN ./gradlew buildFatJar --no-daemon \
 # runtime stage needs no RUN step.
 RUN mkdir -p /app/runtime-dirs/docs /app/runtime-dirs/data
 
-# eclipse-temurin:25-jre is Ubuntu-based and ships curl, which is what the compose
-# healthcheck shells out to; nothing extra is installed for it.
+# eclipse-temurin:25-jre ships no HTTP client command, but it has bash: the compose healthcheck
+# probes /api/ready through bash's /dev/tcp, so nothing extra is installed for it.
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 COPY --from=build /app/build/libs/*-all.jar app.jar

@@ -59,8 +59,9 @@ services:
       - JWT_SECRET=${JWT_SECRET:-}
       - JAVA_OPTS=${JAVA_OPTS:--Xmx512m -Xms256m}
     healthcheck:
-      # Same readiness probe as the dev stack; curl ships with eclipse-temurin:25-jre.
-      test: ["CMD", "curl", "-f", "http://localhost:8080/api/ready"]
+      # Same readiness probe as the dev stack: bash /dev/tcp, because the eclipse-temurin:25-jre
+      # image ships no HTTP client; passes only on an HTTP 200 from /api/ready.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r l <&3 && [[ $$l == *' 200 '* ]]"]
       interval: 10s
       timeout: 5s
       retries: 5
