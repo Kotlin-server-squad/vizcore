@@ -10,8 +10,6 @@ on:
 env:
   REGISTRY: ghcr.io
   JAVA_VERSION: '25'
-  NODE_VERSION: '24'
-  PNPM_VERSION: '9'
 
 jobs:
   # Images are only published from a commit whose checks pass: the same lint and tests as
@@ -43,11 +41,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
       - uses: actions/setup-node@v6
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
