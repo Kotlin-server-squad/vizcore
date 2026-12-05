@@ -1,0 +1,60 @@
+backend/gradle/gradle-daemon-jvm.properties
+  s_100e404fbd21bd::t_e9b37f4b85899c 1
+backend/build.gradle.kts
+  s_100e404fbd21bd::t_fa7f8b17a50fe6 12
+  s_100e404fbd21bd::t_84fba8705a6638 104-120
+.github/workflows/release.yml
+  s_100e404fbd21bd::t_c4bf9599a2cf47 12
+.github/workflows/ci-core.yml
+  s_100e404fbd21bd::t_c4bf9599a2cf47 24
+docs/guides/intellij-plugin-distribution.md
+  s_100e404fbd21bd::t_28fb7e79155d50 16-17
+.github/workflows/publish-maven.yml
+  s_100e404fbd21bd::t_c4bf9599a2cf47 17
+README.md
+  s_100e404fbd21bd::t_28fb7e79155d50 47,52
+.github/workflows/ci-backend.yml
+  s_100e404fbd21bd::t_c4bf9599a2cf47 23-28,52,59,63,66-67,74-78,83
+.github/workflows/deploy.yml
+  s_100e404fbd21bd::t_c4bf9599a2cf47 12
+docker-compose.prod.yml
+  s_100e404fbd21bd::t_28fb7e79155d50 62
+intellij-plugin/build.gradle.kts
+  s_100e404fbd21bd::t_017fa97c3789a9 9
+.github/workflows/ci-plugin.yml
+  s_100e404fbd21bd::t_c4bf9599a2cf47 23
+.github/workflows/smoke.yml
+  s_100e404fbd21bd::t_c4bf9599a2cf47 22
+backend/Dockerfile
+  s_100e404fbd21bd::t_28fb7e79155d50 9,11-13,19,56,58
+docker-compose.yml
+  s_100e404fbd21bd::t_28fb7e79155d50 23
+scripts/verify-pom.sh
+  s_100e404fbd21bd::t_c3f0b88ab19432 11
+backend/detekt-baseline.xml
+  s_100e404fbd21bd::t_0f7439071684b7 5-70
+docs/guides/observability-otel.md
+  s_100e404fbd21bd::t_28fb7e79155d50 23,70
+scripts/agent-attach-repro.sh
+  s_100e404fbd21bd::t_c3f0b88ab19432 16,25,53
+docs/DEPLOYMENT.md
+  s_100e404fbd21bd::t_28fb7e79155d50 74
+backend/detekt.yml
+  s_100e404fbd21bd::t_b54f95e7e893e9 16-17,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "364236caf6e4d372188910ca4e3729de40020798",
+  "prompts": {},
+  "sessions": {
+    "s_100e404fbd21bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8fa1e2c-3e73-43b9-9afa-6c310153d637",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}

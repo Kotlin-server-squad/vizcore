@@ -1,0 +1,28 @@
+.github/workflows/smoke.yml
+  s_7f78439a06e3aa::t_eb04472693982c 4-5
+.github/workflows/ci-core.yml
+  s_7f78439a06e3aa::t_eb04472693982c 4-5
+.github/workflows/ci-frontend.yml
+  s_7f78439a06e3aa::t_eb04472693982c 4-5
+.github/workflows/ci-backend.yml
+  s_7f78439a06e3aa::t_eb04472693982c 4-5
+.github/workflows/gate.yml
+  s_7f78439a06e3aa::t_7f6e449ae1fdc7 6-7
+  s_7f78439a06e3aa::t_5155aafd76550b 1-5,8-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b3c187e905b65196bb88de470dbf324bc985c77e",
+  "prompts": {},
+  "sessions": {
+    "s_7f78439a06e3aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a51cfad-e7e8-44bb-bd52-1c44719c7d83",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}

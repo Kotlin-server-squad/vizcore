@@ -1,0 +1,32 @@
+.git-ai-ignore
+  s_100e404fbd21bd::t_470d7a5a7854f1 1-15
+docs/ai-native/roadmap.md
+  s_100e404fbd21bd::t_f6e7a4242b88b9 14-15,43-47
+.github/workflows/git-ai.yaml
+  s_100e404fbd21bd::t_dd8b0f5ccde5c7 3-42
+  s_8555c07752aec4::t_6bfd7ec0b0e536 1-2,43-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "da8fb4759c0c91a794ae6215eefe38ca42621787",
+  "prompts": {},
+  "sessions": {
+    "s_100e404fbd21bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8fa1e2c-3e73-43b9-9afa-6c310153d637",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    },
+    "s_8555c07752aec4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "00480de9-25d8-4766-86ef-2af6e5c32381",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}
