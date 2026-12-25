@@ -15,7 +15,7 @@ and projections build each session, the frontend reads them over SSE.
 - Done means `scripts/verify.sh --changed` prints `verify: PASS`. The stop hook runs it for you; paste
   its last line as evidence. `--fast` skips tests and build, `--full` checks everything (pre-push).
   If it fails three times, stop and tell the human what fails; never weaken the check.
-- Every commit message ends with `Verified: <command> exit <code>`, or `Verified: none` and the reason.
+- Every commit message has a line `Verified: <command> exit <code>`, or `Verified: none: <reason>`.
 - One test while you iterate: `scripts/one-test.sh SomeTest` (or `SomeTest.'a method'`, a `.kt` path,
   or a frontend test file such as `frontend/src/lib/round-view.test.ts`). It finds the module of a backend test itself.
 - Run the app on your own ports (several worktrees run at once): `source scripts/worktree-env.sh`, then

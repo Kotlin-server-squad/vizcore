@@ -70,7 +70,8 @@ has() { printf '%s\n' "$files" | grep -E "$1" >/dev/null; }
 
 # A change to CI or to this script changes the checks themselves, so everything runs.
 all='^\.github/workflows/|^scripts/verify\.sh$'
-FRONTEND_RE="^frontend/|^\.nvmrc$"
+# shared/api-types: frontend/tsconfig.json includes it and maps @vizcor/api-types to it.
+FRONTEND_RE="^frontend/|^\.nvmrc$|^shared/api-types/"
 BACKEND_RE="^backend/|^frontend/src/test/demo-catalog\.json$|^frontend/src/content/gallery/will-see\.json$|^docker-compose(\.prod)?\.yml$"
 # The repo part: docs, config and scripts, workflows, and the harness (its cases read the build file).
 DOCS_RE='\.md$'
@@ -84,7 +85,7 @@ REPO_RE="$DOCS_RE|$JSON_RE|$SH_RE|$PY_RE|$WORKFLOW_RE|$HARNESS_RE"
 # Files no check looks at, on purpose (the owner's list): ignore files, licences, templates GitHub
 # renders, pictures and pages in docs/, and the parts with their own CI (intellij-plugin: on demand,
 # docs-site: deploy-docs, examples/, shared/api-types: generated, scripts/fresh-consumer: release).
-NO_CHECK='^(\.(gitignore|dockerignore|git-ai-ignore|gitleaksignore)|\.editorconfig|LICENSE|NOTICE|\.claude/skills|otel-collector-config\.yaml|docker-compose\.observability\.yml|scripts/protected-paths\.txt|scripts/smoke/requirements\.txt|\.github/(CODEOWNERS|dependabot\.yml|ISSUE_TEMPLATE/.+)|docs/.+\.(png|jpe?g|webp|svg|gif|html|mjs)|(intellij-plugin|docs-site|examples|shared|scripts/fresh-consumer)/.+)$'
+NO_CHECK='^(\.(gitignore|dockerignore|git-ai-ignore|gitleaksignore)|\.editorconfig|LICENSE|NOTICE|\.claude/skills|otel-collector-config\.yaml|docker-compose\.observability\.yml|scripts/protected-paths\.txt|scripts/smoke/requirements\.txt|\.github/(CODEOWNERS|dependabot\.yml|ISSUE_TEMPLATE/.+)|docs/.+\.(png|jpe?g|webp|svg|gif|html|mjs)|(intellij-plugin|docs-site|examples|scripts/fresh-consumer)/.+)$'
 
 if [ "$mode" != full ]; then
   # Only paths that are part of the tree: a deleted path has nothing left to check (the docs check

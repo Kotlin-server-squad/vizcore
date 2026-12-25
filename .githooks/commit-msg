@@ -4,7 +4,8 @@
 # Subjects keep the repository's conventional style ("fix: …", "test: …", "docs: …", "chore: …").
 # A merge message git wrote itself ("Merge branch …", "Merge pull request …") needs no line.
 if head -n 1 "$1" | grep -qE '^Merge (branch|pull request|remote-tracking branch|commit) '; then exit 0; fi
-if ! grep -qE '^Verified: ' "$1"; then
+# A real line: a command and its exit code, or "none" and a reason. An empty "Verified:" is not one.
+if ! grep -qE '^Verified: +(none[^A-Za-z0-9].*[A-Za-z]|.*[^ ].* exit [0-9]+)' "$1"; then
   echo "ERROR commit message has no 'Verified:' line."
   echo "Add 'Verified: <command> exit <code>' (e.g. Verified: scripts/verify.sh --changed exit 0) or 'Verified: none' with the reason."
   exit 1

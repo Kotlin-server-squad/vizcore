@@ -53,8 +53,9 @@ jobs:
           has() { if printf '%s\n' "$files" | grep -E "$1" >/dev/null; then echo true; else echo false; fi; }
           # A change to any workflow runs everything: the checks themselves changed.
           workflows='^\.github/workflows/'
-          # Same paths as the triggers in ci-frontend.yml, ci-backend.yml and ci-core.yml.
-          frontend=$(has "^frontend/|$workflows")
+          # Same paths as the triggers in ci-frontend.yml, ci-backend.yml and ci-core.yml, plus what
+          # the frontend build reads from outside frontend/ (.nvmrc, shared/api-types), as verify.sh does.
+          frontend=$(has "^frontend/|^\.nvmrc$|^shared/api-types/|$workflows")
           backend=$(has "^backend/|^frontend/src/test/demo-catalog\.json$|^frontend/src/content/gallery/will-see\.json$|^docker-compose(\.prod)?\.yml$|$workflows")
           core=$(has "^backend/coroutine-viz-core/|$workflows")
           echo "frontend=$frontend backend=$backend core=$core"

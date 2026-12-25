@@ -284,11 +284,28 @@ def test_uncovered(tmp):
         (repo / path).unlink()
 
 
+def test_commit_msg(tmp):
+    cases = [
+        ("Verified: scripts/verify.sh --changed exit 0", True),
+        ("Verified: actionlint exit 0; scripts/check-docs.sh exit 0", True),
+        ("Verified: none: a typo in a comment", True),
+        ("Verified: ", False),
+        ("Verified: none", False),
+        ("Verified: looks fine", False),
+        ("no line at all", False),
+    ]
+    for i, (line, ok) in enumerate(cases):
+        msg = tmp / f"commit-msg-{i}.txt"
+        msg.write_text(f"fix: a thing\n\nbody\n\n{line}\n\nCo-Authored-By: x <x@example.invalid>\n", encoding="utf-8")
+        done = subprocess.run(["bash", str(ROOT / ".githooks/commit-msg"), str(msg)], capture_output=True, text=True)
+        report((done.returncode == 0) == ok, f"commit-msg: {line!r} must be {'accepted' if ok else 'refused'}", done.stdout)
+
+
 def main():
     with tempfile.TemporaryDirectory() as name:
         tmp = pathlib.Path(name).resolve()
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            for running in [pool.submit(test, tmp) for test in (test_pretool, test_harness_guard, test_stop_gate, test_uncovered)]:
+            for running in [pool.submit(test, tmp) for test in (test_pretool, test_harness_guard, test_stop_gate, test_uncovered, test_commit_msg)]:
                 running.result()
     if failures:
         sys.exit(f"ERROR {len(failures)} harness cases failed")

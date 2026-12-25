@@ -26,6 +26,7 @@ expect "core module is backend"    "backend"               backend/coroutine-viz
 expect "demo catalog feeds both"   "frontend backend repo" frontend/src/test/demo-catalog.json
 expect "compose file is backend"   "backend"               docker-compose.yml
 expect "node version is frontend"  "frontend"              .nvmrc
+expect "shared api types are frontend" "frontend"           shared/api-types/index.ts
 expect "workflow change runs all"  "frontend backend repo" .github/workflows/ci-frontend.yml
 expect "verify.sh change runs all" "frontend backend repo" scripts/verify.sh
 expect "docs only runs repo"       "repo"                  README.md docs/ai-native/roadmap.md
