@@ -268,8 +268,10 @@ async function renderPage() {
 }
 
 /**
- * A big attached app (Part 6, S-12): rounds, a round past the cap, a vizcore coroutine, the find results open. The
- * demo page above has none of these, so the round bar's rules are checked against this page.
+ * An attached app (Part 6, S-12): rounds, a vizcore coroutine, a note under the graph, the find results open. The
+ * demo page above has none of these, so the round bar's rules are checked against this page. It stays small: the
+ * note comes from coroutines known only from their summaries, not from a round past the 200-node cap, which would
+ * draw 200 cards for one rule (VZ-01).
  */
 async function renderBigApp() {
   const member = (i: number) => ({
@@ -279,7 +281,7 @@ async function renderBigApp() {
   const coroutines = [
     // A "Class.method" name, so the card draws its class line.
     { id: 'req', jobId: 'j', parentId: null, scopeId: 's', label: 'OrderService.handleRequest', state: 'COMPLETED' as CoroutineState, roundId: 'round:req', origin: 'APP' as const },
-    ...Array.from({ length: 210 }, (_, i) => member(i)),
+    ...Array.from({ length: 6 }, (_, i) => member(i)),
     { id: 'viz', jobId: 'j', parentId: null, scopeId: 's', label: 'nonce-generator', state: 'ACTIVE' as CoroutineState, roundId: 'round:viz', origin: 'VIZCORE' as const },
     // Siblings that group by name (S-12), one with a child, so the group card shows "+1 below them".
     ...[1, 2, 3].map(i => ({
@@ -290,19 +292,23 @@ async function renderBigApp() {
   ]
   const round = {
     roundId: 'round:req', anchorId: 'req', anchorName: 'request-1', anchorOrigin: 'APP' as const, anchorCreatedNanos: 0,
-    anchorCreatedSeq: 1, inProgress: false, countsByState: {}, memberCount: 211, problem: false, problemKinds: [],
+    anchorCreatedSeq: 1, inProgress: false, countsByState: {}, memberCount: 7, problem: false, problemKinds: [],
   }
   vi.mocked(apiClient.getRounds).mockImplementation((_id, q) =>
     Promise.resolve({
       asOfSeq: 9, total: 1, nextCursor: null, unknownAtSeq: 0, asOfAppNanos: 1,
-      items: [q?.q ? { ...round, matches: { items: ['m205'], total: 1 } } : round],
+      items: [q?.q ? { ...round, matches: { items: ['m004'], total: 1 } } : round],
     }),
   )
   vi.mocked(useEventStream).mockReturnValue({
     events: [], isConnected: true, error: null, clearEvents: vi.fn(), droppedCount: 0, receivedCount: 0, reconnect: vi.fn(),
   } as unknown as ReturnType<typeof useEventStream>)
   vi.mocked(useSession).mockReturnValue({
-    data: { sessionId: 'app-1', coroutineCount: coroutines.length, eventCount: 1, coroutines, kind: 'ATTACHED', origin: 'REPORTED', captureStartAppNanos: 0 },
+    data: {
+      sessionId: 'app-1', coroutineCount: coroutines.length, eventCount: 1, coroutines, kind: 'ATTACHED', origin: 'REPORTED', captureStartAppNanos: 0,
+      // Two coroutines whose events were trimmed: the canvas says so in its `summary-only` note.
+      summaryOnlyCount: 2,
+    },
     isLoading: false,
     refetch: vi.fn(),
   } as unknown as ReturnType<typeof useSession>)
@@ -313,8 +319,10 @@ async function renderBigApp() {
     { wrapper, container: page.appendChild(document.createElement('div')) },
   )
   await screen.findByRole('combobox', { name: 'Round' })
-  await userEvent.type(screen.getByRole('searchbox', { name: 'Find in all rounds' }), 'fetch-205{Enter}')
-  await screen.findByRole('button', { name: /^fetch-205/ })
+  await userEvent.click(screen.getByRole('searchbox', { name: 'Find in all rounds' }))
+  await userEvent.paste('fetch-4')
+  await userEvent.keyboard('{Enter}')
+  await screen.findByRole('button', { name: /^fetch-4-call/ })
 }
 
 describe('A · Compact on the real page', () => {
