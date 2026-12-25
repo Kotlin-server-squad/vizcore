@@ -38,7 +38,7 @@ ready_timeout_s=90
 log="$(mktemp -t vizcore-smoke-server.XXXXXX.log)"
 pid=""
 
-# shellcheck disable=SC2329  # called by the EXIT trap below, which shellcheck does not follow
+# shellcheck disable=SC2317,SC2329  # called by the EXIT trap below, which shellcheck does not follow (older shellcheck: SC2317)
 cleanup() {
   local code=$?
   if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
