@@ -69,6 +69,9 @@ def new_repo(parent, name):
 
 # ---- the PreToolUse guard: {R} is the repository, the session's directory unless the case says otherwise
 BLOCKED = [
+    "echo '{\"disableAllHooks\": true}' > .claude/settings.local.json", "touch .claude/settings.local.json",
+    "python3 -c \"open('.claude/settings.json','w').write('{}')\"", "AUTONOMOUS_ACTIVE=0 git commit -m x",
+    "unset AUTONOMOUS_ACTIVE", "env -u AUTONOMOUS_ACTIVE git commit -m x", "env -i PATH=/usr/bin git commit -m x",
     "echo x > AGENTS.md", "echo x >> scripts/verify.sh", "echo x >|AGENTS.md", "echo x &> AGENTS.md",
     "echo x | tee -a AGENTS.md", "sed -i '' 's/a/b/' AGENTS.md", "sed -E -i 's/a/b/' scripts/verify.sh",
     "sed --in-place=.bak s/a/b/ AGENTS.md", "perl -pi -e 's/a/b/' AGENTS.md",
@@ -100,6 +103,7 @@ BLOCKED = [
     "echo x > intellij-plugin/detekt-baseline.xml", "rm .claude/skills/x/SKILL.md",
 ]
 ALLOWED = [
+    "cat .claude/settings.json", "echo $AUTONOMOUS_ACTIVE", "env | grep PATH",
     "cat AGENTS.md", "grep -n x AGENTS.md > /tmp/out", "cp AGENTS.md /tmp/x", "wc -l < AGENTS.md", "diff AGENTS.md README.md 2>&1",
     "git log --no-merges -n 5", "git log --format=%h AGENTS.md", "git diff -- scripts/verify.sh", "git add AGENTS.md",
     "echo 'a > AGENTS.md'", 'echo "rm AGENTS.md; git push -f"', "echo x # > AGENTS.md",

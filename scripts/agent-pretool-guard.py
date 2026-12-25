@@ -430,6 +430,21 @@ def check_shell(text, cwd, depth=0):
             out = [a + b for a in out for b in (values(name.group(1), part) if name else [part])][:1000]
         return out
 
+    # Text refused wherever it stands, quoted interpreter code included (from homelab-gitops #853 PR 4):
+    # settings.local.json overrides the tracked settings (disableAllHooks turns every hook off), an
+    # interpreter can write .claude/settings files the edit-tool deny rules never see, and the kit
+    # marks a box run with AUTONOMOUS_ACTIVE, which env -i or unset would clear. Reading it stays allowed.
+    if re.search(r"settings\.local|disableAllHooks", text, re.I):
+        block("Claude Code's local settings and disableAllHooks are the owner's. Leave .claude/ alone.")
+    if re.search(r"\.claude/settings", text) and re.search(r"(?<![\w.-])(python[\d.]*|node|perl|ruby|php|deno|bun)\b", text):
+        block("an interpreter call naming .claude/settings could rewrite the hook settings. Leave them alone.")
+    if re.search(r"(?<![\w$])AUTONOMOUS_ACTIVE\s*=|unset\b[^;&|\n]*\bAUTONOMOUS_ACTIVE\b"
+                 r"|-u\s*AUTONOMOUS_ACTIVE\b|--unset[= ]AUTONOMOUS_ACTIVE\b", text):
+        block("AUTONOMOUS_ACTIVE is set by the kit for the whole run. Do not change or unset it.")
+    if re.search(r"(?<![\w-])env\s+(?:-[A-Za-z0]*i[A-Za-z0]*\b|--ignore-environment\b|-(?:\s|$))", text):
+        block("env -i clears the run's environment (AUTONOMOUS_ACTIVE among it). Run the command as it is.")
+    # Text matching only: code an interpreter assembles at run time gets past; CI's harness guard is the backstop.
+
     for command in split(drop_heredocs(text)):
         if command == "(":
             subshells.append(cwd)
