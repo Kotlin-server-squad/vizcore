@@ -34,6 +34,7 @@ jobs:
       frontend: ${{ steps.diff.outputs.frontend }}
       backend: ${{ steps.diff.outputs.backend }}
       core: ${{ steps.diff.outputs.core }}
+      smoke: ${{ steps.diff.outputs.smoke }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,15 +55,19 @@ jobs:
           # A change to any workflow runs everything: the checks themselves changed.
           workflows='^\.github/workflows/'
           # Same paths as the triggers in ci-frontend.yml, ci-backend.yml and ci-core.yml, plus what
-          # the frontend build reads from outside frontend/ (.nvmrc, shared/api-types), as verify.sh does.
-          frontend=$(has "^frontend/|^\.nvmrc$|^shared/api-types/|$workflows")
+          # the frontend build reads from outside frontend/ (.nvmrc, the pnpm pin in package.json,
+          # shared/api-types), as verify.sh does.
+          frontend=$(has "^frontend/|^\.nvmrc$|^package\.json$|^shared/api-types/|$workflows")
           backend=$(has "^backend/|^frontend/src/test/demo-catalog\.json$|^frontend/src/content/gallery/will-see\.json$|^docker-compose(\.prod)?\.yml$|$workflows")
           core=$(has "^backend/coroutine-viz-core/|$workflows")
-          echo "frontend=$frontend backend=$backend core=$core"
+          # smoke.yml runs on its own only for pull requests into main; its own files count here too.
+          smoke=$(has "^scripts/smoke/|$workflows")
+          echo "frontend=$frontend backend=$backend core=$core smoke=$smoke"
           {
             echo "frontend=$frontend"
             echo "backend=$backend"
             echo "core=$core"
+            echo "smoke=$smoke"
           } >> "$GITHUB_OUTPUT"
 
   frontend:
@@ -82,7 +87,7 @@ jobs:
 
   smoke:
     needs: changes
-    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true'
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.smoke == 'true'
     uses: ./.github/workflows/smoke.yml
 
   repo:

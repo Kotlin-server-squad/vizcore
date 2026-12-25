@@ -75,8 +75,9 @@ has() { printf '%s\n' "$files" | grep -E "$1" >/dev/null; }
 
 # A change to CI or to this script changes the checks themselves, so everything runs.
 all='^\.github/workflows/|^scripts/verify\.sh$'
-# shared/api-types: frontend/tsconfig.json includes it and maps @vizcor/api-types to it.
-FRONTEND_RE="^frontend/|^\.nvmrc$|^shared/api-types/"
+# shared/api-types: frontend/tsconfig.json includes it and maps @vizcor/api-types to it. The root
+# package.json pins pnpm (packageManager), which the frontend install uses.
+FRONTEND_RE="^frontend/|^\.nvmrc$|^package\.json$|^shared/api-types/"
 BACKEND_RE="^backend/|^frontend/src/test/demo-catalog\.json$|^frontend/src/content/gallery/will-see\.json$|^docker-compose(\.prod)?\.yml$"
 # The repo part: docs, config and scripts, workflows, and the harness (its cases read the build file).
 DOCS_RE='\.md$'
