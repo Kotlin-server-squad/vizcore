@@ -13,8 +13,8 @@ The plugin is a *delivery vehicle*: `buildPlugin` bundles the `coroutine-viz-age
 (into `/agent/coroutine-viz-agent.jar`) and the built frontend SPA (into `/frontend`) inside
 the plugin jar, so the distributable is self-contained — no separate agent/frontend download.
 
-> All Gradle commands run from the `backend/` composite root with **JDK 21**:
-> `export JAVA_HOME=<path-to-jdk-21>`
+> All Gradle commands run from the `backend/` composite root with **JDK 25**:
+> `export JAVA_HOME=<path-to-jdk-25>`
 
 ## 1. Build the distributable
 

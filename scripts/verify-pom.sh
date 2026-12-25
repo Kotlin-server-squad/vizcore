@@ -8,7 +8,7 @@
 #
 # Usage:
 #   ./scripts/verify-pom.sh
-#   JAVA_HOME=$JAVA21_HOME ./scripts/verify-pom.sh   # the Gradle gates need JDK 21
+#   Gradle picks Java 25 itself (backend/gradle/gradle-daemon-jvm.properties); a JDK 25 must be installed
 #
 # Exits non-zero with a clear message if any assertion fails.
 

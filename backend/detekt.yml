@@ -1,6 +1,3 @@
-build:
-  maxIssues: 0
-
 complexity:
   LongParameterList:
     ignoreDataClasses: true
@@ -16,7 +13,8 @@ complexity:
       - '**/scenarios/**'
       - '**/test/**'
   CyclomaticComplexMethod:
-    threshold: 20
+    # detekt 2 renamed `threshold: 20` (report at 20+) to `allowedComplexity: 19` (allow up to 19).
+    allowedComplexity: 19
 
 exceptions:
   TooGenericExceptionCaught:
@@ -37,7 +35,7 @@ style:
     active: false
   MaxLineLength:
     active: false
-  UnusedImports:
+  UnusedImport:
     active: false
   MagicNumber:
     excludes:

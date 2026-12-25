@@ -1,6 +1,8 @@
 name: Smoke
 
 on:
+  # Called by gate.yml, the one check that runs on every pull request.
+  workflow_call:
   push:
     branches: [main]
   pull_request:
@@ -19,7 +21,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
           cache: gradle
 
       - name: Grant execute permission

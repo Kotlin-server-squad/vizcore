@@ -13,7 +13,7 @@
 # script requires 2/2 consecutive launches to attach, survive, and STREAM events (eventCount>0).
 #
 # Usage:  scripts/agent-attach-repro.sh
-# Env:    JAVA_HOME (default azul-21), BACKEND_PORT (default 8090 — 8080 is taken by kubectl here)
+# Env:    JAVA_HOME (default openjdk-25: the backend fat jar is Java 25 bytecode), BACKEND_PORT (default 8090 — 8080 is taken by kubectl here)
 set -euo pipefail
 
 # --- Paths & config ----------------------------------------------------------------------------
@@ -22,7 +22,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BACKEND_DIR="$REPO_ROOT/backend"
 DEMO_DIR="$REPO_ROOT/examples/spring-vizcore-demo"
 
-export JAVA_HOME="${JAVA_HOME:-/Users/jirihermann/Library/Java/JavaVirtualMachines/azul-21/Contents/Home}"
+export JAVA_HOME="${JAVA_HOME:-/Users/jirihermann/Library/Java/JavaVirtualMachines/openjdk-25.0.2/Contents/Home}"
 BACKEND_PORT="${BACKEND_PORT:-8090}"
 
 AGENT_JAR="$BACKEND_DIR/coroutine-viz-agent/build/libs/coroutine-viz-agent-0.3.1-all.jar"
@@ -50,7 +50,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 # --- 1. Build artifacts ------------------------------------------------------------------------
-log "Building agent fat jar, vizcore client/core jars, and backend fat jar (JDK 21)"
+log "Building agent fat jar, vizcore client/core jars, and backend fat jar (JDK 25)"
 ( cd "$BACKEND_DIR" && ./gradlew --console=plain -q \
     :coroutine-viz-agent:shadowJar :coroutine-viz-client:jar :coroutine-viz-core:jar :buildFatJar )
 
