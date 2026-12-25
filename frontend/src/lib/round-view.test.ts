@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { CoroutineState, type CoroutineNode, type RoundEntry, type RoundsPage } from '@/types/api'
 import {
   asOfLabel,
@@ -427,47 +427,46 @@ describe('capRendered keeps ancestry', () => {
 })
 
 describe('capRendered on a deep chain', () => {
-  // c00000 is the deepest: every candidate's path runs up the whole chain. The work is counted as reads of
-  // `parentId` (one or two per step up a path), not timed, so a busy machine cannot fail it and a slow walk cannot pass.
-  const countedChain = (n: number) => {
-    const counter = { reads: 0 }
+  // c00000 is the deepest: every candidate's path runs up the whole chain. The work is counted, not timed, so a busy
+  // machine cannot fail it: every property read on a coroutine plus every Map and Set lookup made during the call. A walk
+  // that copies the parents into a map of its own, or scans the pool for each parent, is still counted.
+  const workToCap = (n: number, cap: number) => {
+    let work = 0
     const chain = Array.from({ length: n }, (_, i) => {
-      const c = node(`c${String(i).padStart(5, '0')}`)
-      const parentId = i === n - 1 ? null : `c${String(i + 1).padStart(5, '0')}`
-      Object.defineProperty(c, 'parentId', {
-        get: () => {
-          counter.reads++
-          return parentId
+      const c = node(`c${String(i).padStart(5, '0')}`, { parentId: i === n - 1 ? null : `c${String(i + 1).padStart(5, '0')}` })
+      return new Proxy(c, {
+        get: (target, key, receiver) => {
+          work++
+          return Reflect.get(target, key, receiver)
         },
       })
-      return c
     })
-    return { chain, counter }
-  }
-  const stepsToCap = (n: number, cap: number) => {
-    const { chain, counter } = countedChain(n)
-    counter.reads = 0
-    const r = capRendered(chain, cap, new Set())
-    const reads = counter.reads
-    return { r, reads }
+    const lookups = [vi.spyOn(Map.prototype, 'get'), vi.spyOn(Map.prototype, 'has'), vi.spyOn(Set.prototype, 'has')]
+    try {
+      const r = capRendered(chain, cap, new Set())
+      return { r, work: lookups.reduce((sum, spy) => sum + spy.mock.calls.length, work) }
+    } finally {
+      for (const spy of lookups) spy.mockRestore()
+    }
   }
 
   it('stays fast when the deepest coroutines sort first', () => {
-    const n = 4_000
-    const cap = 100
-    const { r, reads } = stepsToCap(n, cap)
-    // Each candidate walks up at most the cards left plus one: n × (cap + 1) steps, not the n²/2 of a walk to the root.
-    // At two reads a step that is about 2 × n × (cap + 1) reads (788 000 here) against about n² (16 000 000).
-    expect(reads).toBeLessThanOrEqual(2 * n * (cap + 2))
+    const n = 2_000
+    const cap = 50
+    const { r, work } = workToCap(n, cap)
+    // Each candidate walks up at most the cards left plus one, about n × (cap + 1) steps, not the n²/2 of a walk to the
+    // root. A step costs about six reads and lookups (about 617 000 in all here); the bound (1 020 000) leaves room for
+    // a few more per step and stays far below a walk to the root (about 12 000 000).
+    expect(work).toBeLessThanOrEqual(10 * n * (cap + 1))
     expect(r.rendered).toHaveLength(cap)
     // What it keeps is connected: the top of the chain.
     expect(r.rendered.every(c => c.parentId === null || r.rendered.some(p => p.id === c.parentId))).toBe(true)
   })
 
   it('stays fast when the deepest coroutines sort first: twice the chain is about twice the work', () => {
-    const cap = 100
-    const half = stepsToCap(2_000, cap).reads
-    const whole = stepsToCap(4_000, cap).reads
+    const cap = 50
+    const half = workToCap(1_000, cap).work
+    const whole = workToCap(2_000, cap).work
     // Linear in the chain's length for a fixed cap (about 2×); a walk to the root would be about 4×.
     expect(whole).toBeLessThanOrEqual(half * 2.5)
   })
