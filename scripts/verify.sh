@@ -51,6 +51,11 @@ if [ -n "$files_from" ]; then
   # An unreadable list must not become an empty one: nothing checked would read as PASS.
   if [ "$files_from" = "-" ]; then files=$(cat) || exit 2; else files=$(cat -- "$files_from") || { echo "verify: cannot read $files_from" >&2; exit 2; }; fi
   base_desc="file list"
+elif [ "$mode" = full ]; then
+  # --full selects every part and reads the tracked files itself: it needs no base, so a clone
+  # without origin/main (another remote name, a single-branch clone) can still push.
+  files=""
+  base_desc="all tracked files"
 else
   base=$(git merge-base HEAD "$base_ref" 2>/dev/null) || { echo "verify: cannot find $base_ref (try git fetch)" >&2; exit 2; }
   # Committed since the base, plus uncommitted edits, plus new untracked files. --no-renames: a

@@ -36,11 +36,18 @@ expect "a guard runs repo"         "repo"                  .github/guards/harnes
 probe=$(mktemp -d)
 git init -q "$probe" && mkdir "$probe/scripts" && cp "$here/verify.sh" "$probe/scripts/" && printf '{}\n' > "$probe/tsconfig.json"
 probe_out=$(cd "$probe" && printf 'tsconfig.json\n' | scripts/verify.sh --dry-run --files -)
+# The same repository has no origin/main: --full must still run (the pre-push hook in such a clone).
+full_out=$(cd "$probe" && scripts/verify.sh --full --dry-run 2>&1)
 rm -rf "$probe"
 if ! printf '%s\n' "$probe_out" | grep 'would run: repo json' >/dev/null; then
   echo "FAIL a root tsconfig.json gets the JSON check"; fails=$((fails + 1))
 else
   echo "ok   a root tsconfig.json gets the JSON check"
+fi
+if printf '%s\n' "$full_out" | grep '^parts: frontend backend repo$' >/dev/null; then
+  echo "ok   --full runs without origin/main"
+else
+  echo "FAIL --full without origin/main: $full_out"; fails=$((fails + 1))
 fi
 # A long list whose first line matches: grep -q would stop reading, the writer would get SIGPIPE and,
 # under pipefail, the match would count as none (the frontend part silently skipped).

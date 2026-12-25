@@ -113,6 +113,16 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           jq --version; shellcheck --version | sed -n 2p; python3 --version
 
+      # --full skips the uncovered-file check, so it runs here on the pull request's own files:
+      # a file no check reads fails, as it does locally (the owner's NO_CHECK list decides).
+      - name: Every changed file has a check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          files=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE" HEAD)
+          printf '%s\n' "$files" | scripts/verify.sh --files - --dry-run
+
       - name: scripts/verify.sh --full --only repo
         env:
           TMPDIR: ${{ runner.temp }}
