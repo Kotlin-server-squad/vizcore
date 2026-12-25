@@ -20,15 +20,35 @@ expect() {
   fi
 }
 
-expect "frontend file only"        "frontend"         frontend/src/App.tsx
-expect "backend file only"         "backend"          backend/src/main/kotlin/Foo.kt
-expect "core module is backend"    "backend"          backend/coroutine-viz-core/src/Foo.kt
-expect "demo catalog feeds both"   "frontend backend" frontend/src/test/demo-catalog.json
-expect "compose file is backend"   "backend"          docker-compose.yml
-expect "workflow change runs all"  "frontend backend" .github/workflows/ci-frontend.yml
-expect "verify.sh change runs all" "frontend backend" scripts/verify.sh
-expect "docs only runs nothing"    "none"             README.md docs/ai-native/roadmap.md
+expect "frontend file only"        "frontend"              frontend/src/App.tsx
+expect "backend file only"         "backend"               backend/src/main/kotlin/Foo.kt
+expect "core module is backend"    "backend"               backend/coroutine-viz-core/src/Foo.kt
+expect "demo catalog feeds both"   "frontend backend repo" frontend/src/test/demo-catalog.json
+expect "compose file is backend"   "backend"               docker-compose.yml
+expect "node version is frontend"  "frontend"              .nvmrc
+expect "workflow change runs all"  "frontend backend repo" .github/workflows/ci-frontend.yml
+expect "verify.sh change runs all" "frontend backend repo" scripts/verify.sh
+expect "docs only runs repo"       "repo"                  README.md docs/ai-native/roadmap.md
+expect "a guard runs repo"         "repo"                  .github/guards/harness-guard.sh
+expect "no-check files run nothing" "none"                 LICENSE .git-ai-ignore docs-site/sidebars.js docs/assets/a.png
 expect "no changes runs nothing"   "none"
+
+# expect_uncovered <description> <changed file>...: verify.sh must fail and name the file
+expect_uncovered() {
+  local name=$1 out rc
+  shift
+  out=$(printf '%s\n' "$@" | "$here/verify.sh" --dry-run --files -)
+  rc=$?
+  if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -q "no step checks these files" && printf '%s\n' "$out" | grep -qF "$1"; then
+    echo "ok   $name"
+  else
+    echo "FAIL $name: want exit 1 naming $1, got exit $rc: $out"
+    fails=$((fails + 1))
+  fi
+}
+expect_uncovered "an unknown top-level file fails" data/extra.csv
+expect_uncovered "a yaml file in docs fails"       docs/x.yaml
+expect_uncovered "a look-alike directory fails"    frontends/a.ts
 
 if [ "$fails" -ne 0 ]; then
   echo "$fails failed"

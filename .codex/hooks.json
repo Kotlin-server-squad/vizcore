@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'exec \"$(git rev-parse --show-toplevel)/scripts/agent-stop-gate.sh\"'",
+            "timeout": 900
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'exec \"$(git rev-parse --show-toplevel)/scripts/agent-pretool-guard.sh\"'"
+          }
+        ]
+      }
+    ]
+  }
+}

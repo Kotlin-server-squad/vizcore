@@ -30,9 +30,13 @@ backend/.intellijPlatform/
 Thumbs.db
 
 # AI tooling: personal files stay local; shared files (AGENTS.md, CLAUDE.md shim,
-# .agents/skills, the .claude/skills link) are tracked
+# .agents/skills/README.md, the .claude/skills link) are tracked.
+# Third-party skills are restored from skills-lock.json by scripts/bootstrap.sh into .agents/skills/
+# and stay local. A skill written for vizcore itself gets its own "!.agents/skills/<name>/" line.
 .claude/*
 !.claude/skills
+.agents/skills/*
+!.agents/skills/README.md
 .planning/
 CLAUDE.local.md
 

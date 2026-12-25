@@ -250,6 +250,6 @@ FlatMapInnerFlowCompleted   {inputIndex: 4, emittedCount: 2}    <-- only this on
 | `session/FlowEventContext.kt` | Add helper extension functions |
 | `events/flow/FlowValueEmitted.kt` | Pattern to follow for new events |
 | `events/flow/FlowOperatorApplied.kt` | Existing event (no changes needed) |
-| `examples/flowBackpressureScenario.kt` | Pattern to follow for scenarios |
+| flowBackpressureScenario.kt (planned, not written yet) | Pattern to follow for scenarios |
 | `scenarios/ScenarioRunner.kt` | Add runner methods |
 | `routes/ScenarioRunnerRoutes.kt` | Add HTTP routes |
