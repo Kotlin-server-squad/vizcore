@@ -362,13 +362,15 @@ describe('CoroutineTreeGraph', () => {
     it('can fit a very broad tree, however small that makes it', () => {
       const broad = [
         makeCoroutine({ id: 'root', label: 'root' }),
-        ...Array.from({ length: 1000 }, (_, i) => makeCoroutine({ id: `k${i}`, label: `k${i}`, parentId: 'root' })),
+        ...Array.from({ length: 100 }, (_, i) => makeCoroutine({ id: `k${i}`, label: `k${i}`, parentId: 'root' })),
       ]
       render(<CoroutineTreeGraph coroutines={broad} />)
-      resizeCanvas(1200, 800)
+      // A narrow canvas gives 100 cards the scale 1000 cards get in 1200 px (about 0.004), far below
+      // the zoom-out floor, without rendering 1000 cards.
+      resizeCanvas(120, 800)
 
-      // 1000 cards of 280 px plus 40 px gaps, scaled into 1200 px
-      expect(lastScale()).toBeCloseTo(1200 / (1000 * 320 - 40 + 64), 6)
+      // 100 cards of 280 px plus 40 px gaps, scaled into 120 px
+      expect(lastScale()).toBeCloseTo(120 / (100 * 320 - 40 + 64), 6)
       // and zooming out stops at that whole-tree view
       expect(zoom.props?.minScale).toBeCloseTo(lastScale()!, 6)
     })
@@ -501,9 +503,11 @@ describe('CoroutineTreeGraph', () => {
     }
 
     it('zooms by a factor per Ctrl + wheel notch, even from a very small fitted scale', () => {
-      const { container } = render(<CoroutineTreeGraph coroutines={broad(1000)} />)
-      resizeCanvas(1200, 800)
+      const { container } = render(<CoroutineTreeGraph coroutines={broad(100)} />)
+      // 100 cards in a 120 px canvas: fitted at about 0.004, as 1000 cards are in 1200 px
+      resizeCanvas(120, 800)
       const fitted = lastScale()
+      expect(fitted).toBeLessThan(0.01)
 
       const event = wheel(container, { deltaY: -100, ctrlKey: true })
       expect(event.defaultPrevented).toBe(true)
