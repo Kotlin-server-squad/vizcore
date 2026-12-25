@@ -61,7 +61,9 @@ else
   base_desc="$base_ref ($(git rev-parse --short "$base"))"
 fi
 
-has() { printf '%s\n' "$files" | grep -qE "$1"; }
+# Not grep -q: under pipefail it can exit at the first match before printf is done, and the
+# writer's SIGPIPE turns a match into "no match" (a part skipped on a large change).
+has() { printf '%s\n' "$files" | grep -E "$1" >/dev/null; }
 
 # A change to CI or to this script changes the checks themselves, so everything runs.
 all='^\.github/workflows/|^scripts/verify\.sh$'

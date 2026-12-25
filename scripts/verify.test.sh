@@ -30,6 +30,11 @@ expect "workflow change runs all"  "frontend backend repo" .github/workflows/ci-
 expect "verify.sh change runs all" "frontend backend repo" scripts/verify.sh
 expect "docs only runs repo"       "repo"                  README.md docs/ai-native/roadmap.md
 expect "a guard runs repo"         "repo"                  .github/guards/harness-guard.sh
+# A long list whose first line matches: grep -q would stop reading, the writer would get SIGPIPE and,
+# under pipefail, the match would count as none (the frontend part silently skipped).
+many=(frontend/src/App.tsx)
+for i in $(seq 1 20000); do many+=("frontend/src/gen/f$i.ts"); done
+expect "a long list still selects" "frontend"              "${many[@]}"
 expect "no-check files run nothing" "none"                 LICENSE .git-ai-ignore docs-site/sidebars.js docs/assets/a.png
 expect "no changes runs nothing"   "none"
 
