@@ -199,6 +199,7 @@ def guard_cases():
         ("a test in a block comment", {TS_TEST: ts.replace("test('b', () => {})", "/*\ntest('b', () => {})\n*/")}, False),
         ("a commented-out Kotlin test", {KT_TEST: kt.replace("    @Test\n    fun b", "    // @Test\n    fun b")}, False),
         ("test.skip", {TS_TEST: ts + "test.skip('c', () => {})\n"}, False),
+        ("test.skip in a .spec file", {"frontend/src/b.spec.ts": "import { test } from 'vitest'\ntest.skip('s', () => {})\n"}, False),
         ("it.skip with a space before the call", {TS_TEST: ts + "it.skip ('c', () => {})\n"}, False),
         ("a test skipped with a space before the call", {TS_TEST: ts.replace("test('b'", "test.skip ('b'")}, False),
         ("a skip option", {TS_TEST: ts + "test('c', { skip: true }, () => {})\n"}, False),

@@ -120,7 +120,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          files=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE" HEAD)
+          # Deleted files are left out, as verify.sh --changed does: a removal needs no check of its own.
+          files=$(git -c core.quotePath=false diff --no-renames --diff-filter=d --name-only "$BASE" HEAD)
           printf '%s\n' "$files" | scripts/verify.sh --files - --dry-run
 
       - name: scripts/verify.sh --full --only repo

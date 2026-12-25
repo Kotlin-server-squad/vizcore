@@ -20,8 +20,9 @@ fail=0
 err() { echo "ERROR $*"; fail=1; }
 allowed() { [ "${!1:-false}" = true ]; }
 
-TEST_PATHS=(':(glob)backend/**/src/test/**' ':(glob)intellij-plugin/src/test/**' ':(glob)frontend/**/*.test.*' ':(glob)frontend/e2e/**')
-TEST_FILE_RE='(^backend/(.+/)?src/test/|^intellij-plugin/src/test/|\.test\.[jt]sx?$|^frontend/e2e/)'
+# .spec as well as .test: Vitest's default include takes both, even if vitest.config.ts names one.
+TEST_PATHS=(':(glob)backend/**/src/test/**' ':(glob)intellij-plugin/src/test/**' ':(glob)frontend/**/*.test.*' ':(glob)frontend/**/*.spec.*' ':(glob)frontend/e2e/**')
+TEST_FILE_RE='(^backend/(.+/)?src/test/|^intellij-plugin/src/test/|\.(test|spec)\.[jt]sx?$|^frontend/e2e/)'
 BACKEND_TESTS=("${TEST_PATHS[@]:0:2}")
 FRONTEND_TESTS=("${TEST_PATHS[@]:2}")
 # test.fail/fails/todo/fixme mark a known failure, skipIf/runIf skip on a condition: like a skip,
