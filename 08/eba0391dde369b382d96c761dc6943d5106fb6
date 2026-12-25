@@ -1,0 +1,51 @@
+docs/ai-native/roadmap.md
+  s_4f8240cead4de4::t_ed63eaee9c4cbd 1-13,16-42
+  s_100e404fbd21bd::t_f6e7a4242b88b9 14-15,43-47
+.agents/skills/README.md
+  s_4f8240cead4de4::t_c56f5a51eab4e4 1-5
+.claude/skills
+  s_4f8240cead4de4::t_78490a38096641 1
+.gitignore
+  s_4f8240cead4de4::t_9d448232ae5889 32-35,37
+AGENTS.md
+  s_4f8240cead4de4::t_3221863407f547 1-4,7-55
+CLAUDE.md
+  s_4f8240cead4de4::t_b0163a955cc25a 1
+.git-ai-ignore
+  s_100e404fbd21bd::t_470d7a5a7854f1 1-15
+.github/workflows/git-ai.yaml
+  s_100e404fbd21bd::t_dd8b0f5ccde5c7 3-42
+  s_8555c07752aec4::t_6bfd7ec0b0e536 1-2,43-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "08eba0391dde369b382d96c761dc6943d5106fb6",
+  "prompts": {},
+  "sessions": {
+    "s_100e404fbd21bd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8fa1e2c-3e73-43b9-9afa-6c310153d637",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    },
+    "s_4f8240cead4de4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d3668e5f-5a6d-428b-82de-01797ddb88ac",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    },
+    "s_8555c07752aec4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "00480de9-25d8-4766-86ef-2af6e5c32381",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}
