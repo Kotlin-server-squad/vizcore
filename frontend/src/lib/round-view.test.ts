@@ -427,18 +427,49 @@ describe('capRendered keeps ancestry', () => {
 })
 
 describe('capRendered on a deep chain', () => {
+  // c00000 is the deepest: every candidate's path runs up the whole chain. The work is counted as reads of
+  // `parentId` (one or two per step up a path), not timed, so a busy machine cannot fail it and a slow walk cannot pass.
+  const countedChain = (n: number) => {
+    const counter = { reads: 0 }
+    const chain = Array.from({ length: n }, (_, i) => {
+      const c = node(`c${String(i).padStart(5, '0')}`)
+      const parentId = i === n - 1 ? null : `c${String(i + 1).padStart(5, '0')}`
+      Object.defineProperty(c, 'parentId', {
+        get: () => {
+          counter.reads++
+          return parentId
+        },
+      })
+      return c
+    })
+    return { chain, counter }
+  }
+  const stepsToCap = (n: number, cap: number) => {
+    const { chain, counter } = countedChain(n)
+    counter.reads = 0
+    const r = capRendered(chain, cap, new Set())
+    const reads = counter.reads
+    return { r, reads }
+  }
+
   it('stays fast when the deepest coroutines sort first', () => {
-    // c00000 is the deepest: every candidate's path runs up the whole chain.
-    const n = 20_000
-    const chain = Array.from({ length: n }, (_, i) =>
-      node(`c${String(i).padStart(5, '0')}`, { parentId: i === n - 1 ? null : `c${String(i + 1).padStart(5, '0')}` }),
-    )
-    const started = performance.now()
-    const r = capRendered(chain, 200, new Set())
-    expect(performance.now() - started).toBeLessThan(500)
-    expect(r.rendered).toHaveLength(200)
-    // What it keeps is connected: the top 200 of the chain.
+    const n = 4_000
+    const cap = 100
+    const { r, reads } = stepsToCap(n, cap)
+    // Each candidate walks up at most the cards left plus one: n × (cap + 1) steps, not the n²/2 of a walk to the root.
+    // At two reads a step that is about 2 × n × (cap + 1) reads (788 000 here) against about n² (16 000 000).
+    expect(reads).toBeLessThanOrEqual(2 * n * (cap + 2))
+    expect(r.rendered).toHaveLength(cap)
+    // What it keeps is connected: the top of the chain.
     expect(r.rendered.every(c => c.parentId === null || r.rendered.some(p => p.id === c.parentId))).toBe(true)
+  })
+
+  it('stays fast when the deepest coroutines sort first: twice the chain is about twice the work', () => {
+    const cap = 100
+    const half = stepsToCap(2_000, cap).reads
+    const whole = stepsToCap(4_000, cap).reads
+    // Linear in the chain's length for a fixed cap (about 2×); a walk to the root would be about 4×.
+    expect(whole).toBeLessThanOrEqual(half * 2.5)
   })
 })
 
