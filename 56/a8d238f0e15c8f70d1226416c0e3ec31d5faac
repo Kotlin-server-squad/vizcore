@@ -1,0 +1,39 @@
+.github/workflows/publish-maven.yml
+  s_b6af1355f484ad::t_53d83018107eed 30,108-120
+  s_b6af1355f484ad::t_224a11307227c8 28
+scripts/smoke/run-smoke.sh
+  s_b6af1355f484ad::t_848ed179819ca7 41
+.github/workflows/smoke.yml
+  s_b6af1355f484ad::t_53d83018107eed 21,35,43,48,108
+  s_b6af1355f484ad::t_10b9cf8cd05f10 19
+.github/workflows/ci-backend.yml
+  s_b6af1355f484ad::t_973b0c9d040e31 49,51
+.github/workflows/ci-core.yml
+  s_b6af1355f484ad::t_2aac2a44a19bca 21,23,43,50
+.github/workflows/ci-frontend.yml
+  s_b6af1355f484ad::t_6cc822bb4a29cc 21,24,26
+.github/workflows/ci-plugin.yml
+  s_b6af1355f484ad::t_944ec0719ccc43 18,20,42
+.github/workflows/deploy-docs.yml
+  s_b6af1355f484ad::t_5216afdf9e4958 28,30,41,56
+.github/workflows/deploy.yml
+  s_b6af1355f484ad::t_b668d28f09eca4 25-26,42-44,61,86,94,98,121,143,151,155
+.github/workflows/release.yml
+  s_b6af1355f484ad::t_4e219b8ed0ca4e 27,29,66,100,102,104,128,143,148,154,189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "56a8d238f0e15c8f70d1226416c0e3ec31d5faac",
+  "prompts": {},
+  "sessions": {
+    "s_b6af1355f484ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4389665-5453-4a99-9c54-c38dded64e64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}
