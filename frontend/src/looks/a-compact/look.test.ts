@@ -268,12 +268,12 @@ async function renderPage() {
 }
 
 /**
- * An attached app (Part 6, S-12): rounds, a vizcore coroutine, a note under the graph, the find results open. The
- * demo page above has none of these, so the round bar's rules are checked against this page. It stays small: the
- * note comes from coroutines known only from their summaries, not from a round past the 200-node cap, which would
- * draw 200 cards for one rule (VZ-01).
+ * An attached app (Part 6, S-12): rounds, a vizcore coroutine, a note under the graph, the find
+ * results open. The demo page above has none of these, so the round bar's rules are checked against
+ * this page. It stays small: the note comes from coroutines known only from their summaries, not
+ * from a round past the 200-node cap, which would draw 200 cards for one rule (VZ-01).
  */
-async function renderBigApp() {
+async function renderAttachedApp() {
   const member = (i: number) => ({
     id: `m${String(i).padStart(3, '0')}`, jobId: 'j', parentId: 'req', scopeId: 's', label: `fetch-${i}-call`,
     state: 'COMPLETED' as CoroutineState, roundId: 'round:req', origin: 'APP' as const,
@@ -292,7 +292,8 @@ async function renderBigApp() {
   ]
   const round = {
     roundId: 'round:req', anchorId: 'req', anchorName: 'request-1', anchorOrigin: 'APP' as const, anchorCreatedNanos: 0,
-    anchorCreatedSeq: 1, inProgress: false, countsByState: {}, memberCount: 7, problem: false, problemKinds: [],
+    anchorCreatedSeq: 1, inProgress: false, countsByState: {}, memberCount: 7, problem: false,
+    problemKinds: [],
   }
   vi.mocked(apiClient.getRounds).mockImplementation((_id, q) =>
     Promise.resolve({
@@ -305,7 +306,8 @@ async function renderBigApp() {
   } as unknown as ReturnType<typeof useEventStream>)
   vi.mocked(useSession).mockReturnValue({
     data: {
-      sessionId: 'app-1', coroutineCount: coroutines.length, eventCount: 1, coroutines, kind: 'ATTACHED', origin: 'REPORTED', captureStartAppNanos: 0,
+      sessionId: 'app-1', coroutineCount: coroutines.length, eventCount: 1, coroutines,
+      kind: 'ATTACHED', origin: 'REPORTED', captureStartAppNanos: 0,
       // Two coroutines whose events were trimmed: the canvas says so in its `summary-only` note.
       summaryOnlyCount: 2,
     },
@@ -343,7 +345,7 @@ describe('A · Compact on the real page', () => {
     const onDemo = new Set(all.filter(selector => document.querySelectorAll(selector).length > 0))
     cleanup()
     page?.remove()
-    await renderBigApp()
+    await renderAttachedApp()
     const unmatched = all.filter(selector => !onDemo.has(selector) && document.querySelectorAll(selector).length === 0)
     expect(unmatched).toEqual([])
     expect(cardSelectors.length).toBeGreaterThan(10)
