@@ -174,7 +174,7 @@ for part in $parts; do
       if want "$DOCS_RE" || [ -n "$deleted" ]; then add repo docs . "scripts/check-docs.sh"; fi
       json_files=$(repo_files "$JSON_RE" | grep -vE '^frontend/(.+/)?tsconfig[^/]*\.json$')
       [ -z "$json_files" ] || add repo json . "check_json"
-      sh_files=$( { repo_files '\.sh$'; repo_files '^\.githooks/'; } )
+      sh_files=$(repo_files "$SH_RE")
       [ -z "$sh_files" ] || add repo shell . "check_shell"
       py_files=$(repo_files "$PY_RE")
       [ -z "$py_files" ] || add repo python . "check_python"
