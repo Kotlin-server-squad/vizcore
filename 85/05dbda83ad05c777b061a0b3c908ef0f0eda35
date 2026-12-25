@@ -1,0 +1,23 @@
+.github/guards/harness-guard.sh
+  s_b6af1355f484ad::t_c798cb7bd757ac 23-25
+.github/workflows/gate.yml
+  s_b6af1355f484ad::t_c798cb7bd757ac 123-124
+scripts/harness-test.py
+  s_b6af1355f484ad::t_c798cb7bd757ac 202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8505dbda83ad05c777b061a0b3c908ef0f0eda35",
+  "prompts": {},
+  "sessions": {
+    "s_b6af1355f484ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4389665-5453-4a99-9c54-c38dded64e64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}
