@@ -26,9 +26,10 @@ BACKEND_TESTS=("${TEST_PATHS[@]:0:2}")
 FRONTEND_TESTS=("${TEST_PATHS[@]:2}")
 # test.fail/fails/todo/fixme mark a known failure, skipIf/runIf skip on a condition: like a skip,
 # they hide a broken behaviour (Vitest and Playwright)
-# (backend and frontend apart: `stream().skip(1)` in Kotlin skips no test)
+# (backend and frontend apart: `stream().skip(1)` in Kotlin skips no test). [[:blank:]]*: JavaScript
+# allows a space before the call, `it.skip ('case', fn)`.
 SKIP_BACKEND_RE='@Disabled|@Ignore|@(Enabled|Disabled)(If|On|For|In)[A-Za-z]*|assumeTrue|assumeFalse|assumingThat'
-SKIP_FRONTEND_RE='\.(skip|only|todo)(\(|\.|<)|\.skipIf\(|\.runIf\(|\.fixme\(|(^|[^A-Za-z_])x(it|describe)\(|(it|test)\.fails?(\(|\.)|(^|[^A-Za-z_])(skip|only|fails|fixme) *: *true|(it|test|describe)[.a-z]*\(.*[^A-Za-z_]todo *: *true'
+SKIP_FRONTEND_RE='\.(skip|only|todo)[[:blank:]]*(\(|\.|<)|\.(skipIf|runIf|fixme)[[:blank:]]*\(|(^|[^A-Za-z_])x(it|describe)[[:blank:]]*\(|(it|test)\.fails?[[:blank:]]*(\(|\.)|(^|[^A-Za-z_])(skip|only|fails|fixme) *: *true|(it|test|describe)[.a-z]*\(.*[^A-Za-z_]todo *: *true'
 SLEEP_RE='Thread\.sleep|delay\([0-9]|setTimeout\(|waitForTimeout\(|withTimeout\(|sleep\('
 TEST_CONFIGS=(':(glob)backend/**/build.gradle.kts' intellij-plugin/build.gradle.kts frontend/vite.config.ts ':(glob)frontend/vitest.config.*' frontend/playwright.config.ts)
 # `retry: false` and 0 switch retries off (the usual TanStack Query set-up in tests).
@@ -69,7 +70,7 @@ fi
 # 3. Deleted test files need a human label. --no-renames: a moved or renamed test file counts
 # too, since the new name may be outside the runner's discovery (history.spec.ts -> history.ts).
 # A file without test cases (a support class, a fixture) is not a test file.
-TEST_CASE_RE='@Test([^A-Za-z]|$)|@(Parameterized|Repeated)Test|@Test(Factory|Template)|(^|[^A-Za-z_.])(it|test)(\.(each|for|concurrent|sequential))*[(<`]'
+TEST_CASE_RE='@Test([^A-Za-z]|$)|@(Parameterized|Repeated)Test|@Test(Factory|Template)|(^|[^A-Za-z_.])(it|test)(\.(each|for|concurrent|sequential))*[[:blank:]]*[(<`]'
 # Reads code, prints its lines without comments: a commented-out test is a removed test.
 uncommented() {
   awk '/^[[:space:]]*\/\*/ { c = 1 } { if (!c && $0 !~ /^[[:space:]]*\/\//) print } /\*\// { c = 0 }'

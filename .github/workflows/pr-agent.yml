@@ -2,7 +2,7 @@
 # by Ollama Cloud), as in flowwave and planwave. Advisory only: it comments, it never gates.
 # "gate" in gate.yml decides whether a change is done.
 # Needs the repository secret OLLAMA_API_KEY (an ollama.com key, set by the owner). Without it, and
-# on pull requests from forks (GitHub gives them no secrets), the job does nothing and succeeds.
+# on pull requests from forks (also when a maintainer comments on one), the job does nothing and succeeds.
 # The model is any name from https://ollama.com/api/tags.
 # A maintainer comments "/review", "/describe" or "/improve" on a pull request to run it again.
 # Public repository: a comment from anyone else never runs it (it would spend the owner's key).
@@ -32,13 +32,25 @@ jobs:
       - name: Skip without a model key
         if: env.HAS_KEY != 'true'
         run: echo "::notice::OLLAMA_API_KEY is not set (or this is a fork); PR-Agent skipped"
-      - name: Install PR-Agent
+      # A comment runs in this repository with its secrets, even on a fork's pull request, and the
+      # model would read the fork's diff. Run only for pull requests whose branch lives here.
+      - name: Only pull requests from this repository
+        id: origin
         if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.head.repo.full_name // ""')
+          if [ "$head" = "$GITHUB_REPOSITORY" ]; then echo "run=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::pull request from ${head:-a deleted fork}; PR-Agent skipped"; echo "run=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Install PR-Agent
+        if: env.HAS_KEY == 'true' && steps.origin.outputs.run == 'true'
         run: |
           python3 -m venv "$RUNNER_TEMP/pr-agent"
           "$RUNNER_TEMP/pr-agent/bin/pip" install --quiet --disable-pip-version-check 'pr-agent[github]==0.51.0'
       - name: PR-Agent
-        if: env.HAS_KEY == 'true'
+        if: env.HAS_KEY == 'true' && steps.origin.outputs.run == 'true'
         # the module the action's Docker image runs (pr_agent/servers/github_action_runner.py)
         run: '"$RUNNER_TEMP/pr-agent/bin/python" -m pr_agent.servers.github_action_runner'
         env:
