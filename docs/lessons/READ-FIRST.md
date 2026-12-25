@@ -11,3 +11,7 @@ entry behind any line that touches what you are about to do. Full list: [INDEX.m
 
 - When a test fails only under load, make it independent of wall-clock time (fake timers, a measured budget relative to a baseline, or a separate performance job) — because a retry turns a real slowdown into a pass. — [2026-12-06](2026-12-06-four-frontend-tests-fail-under-load.md)
 
+## Themes that keep coming back
+
+- **onboarding** (3 entries) — latest: When a project lives outside the kit's organisation, check its runners before copying workflows — because a `runs-on` label nobody serves fails silently: the job waits, it never errors. — [2026-12-25](2026-12-25-github-hosted-runners-for-a-public-repo.md)
+
