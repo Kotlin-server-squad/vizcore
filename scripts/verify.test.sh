@@ -30,6 +30,16 @@ expect "workflow change runs all"  "frontend backend repo" .github/workflows/ci-
 expect "verify.sh change runs all" "frontend backend repo" scripts/verify.sh
 expect "docs only runs repo"       "repo"                  README.md docs/ai-native/roadmap.md
 expect "a guard runs repo"         "repo"                  .github/guards/harness-guard.sh
+# A tsconfig outside frontend/ has no tsc run: the JSON check must read it (it scheduled nothing before).
+probe="$here/../tsconfig.verify-test-probe.json"
+printf '{}\n' > "$probe"
+probe_out=$(printf 'tsconfig.verify-test-probe.json\n' | "$here/verify.sh" --dry-run --files -)
+rm -f "$probe"
+if ! printf '%s\n' "$probe_out" | grep 'would run: repo json' >/dev/null; then
+  echo "FAIL a root tsconfig.json gets the JSON check"; fails=$((fails + 1))
+else
+  echo "ok   a root tsconfig.json gets the JSON check"
+fi
 # A long list whose first line matches: grep -q would stop reading, the writer would get SIGPIPE and,
 # under pipefail, the match would count as none (the frontend part silently skipped).
 many=(frontend/src/App.tsx)

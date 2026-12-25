@@ -55,10 +55,12 @@ else
   base=$(git merge-base HEAD "$base_ref" 2>/dev/null) || { echo "verify: cannot find $base_ref (try git fetch)" >&2; exit 2; }
   # Committed since the base, plus uncommitted edits, plus new untracked files. --no-renames: a
   # move lists both paths. Each git call must succeed: a short list would report PASS.
-  if ! diff_out=$(git diff --name-only --no-renames "$base") || ! untracked=$(git ls-files --others --exclude-standard); then
+  # --cached as well: an edit that is staged but undone in the working copy is still committed.
+  if ! diff_out=$(git diff --name-only --no-renames "$base") || ! staged=$(git diff --cached --name-only --no-renames "$base") \
+    || ! untracked=$(git ls-files --others --exclude-standard); then
     echo "verify: git could not list the changed files (see the message above)" >&2; exit 2
   fi
-  files=$(printf '%s\n%s\n' "$diff_out" "$untracked" | sed '/^$/d' | sort -u)
+  files=$(printf '%s\n%s\n%s\n' "$diff_out" "$staged" "$untracked" | sed '/^$/d' | sort -u)
   base_desc="$base_ref ($(git rev-parse --short "$base"))"
 fi
 
@@ -124,7 +126,8 @@ repo_files() {
 }
 want() { [ "$mode" = full ] || has "$1|$all"; }
 # Exactly one JSON value per file: `jq empty` alone accepts an empty file or two objects.
-# tsconfig*.json is JSON with comments: tsc reads it in frontend types.
+# frontend/**/tsconfig*.json is JSON with comments: tsc reads it in frontend types. A tsconfig
+# anywhere else has no tsc run, so it must be plain JSON like any other file.
 check_json() {
   local f bad=0
   while IFS= read -r f; do
@@ -169,7 +172,7 @@ for part in $parts; do
       ;;
     repo)
       if want "$DOCS_RE" || [ -n "$deleted" ]; then add repo docs . "scripts/check-docs.sh"; fi
-      json_files=$(repo_files "$JSON_RE" | grep -vE '(^|/)tsconfig[^/]*\.json$')
+      json_files=$(repo_files "$JSON_RE" | grep -vE '^frontend/(.+/)?tsconfig[^/]*\.json$')
       [ -z "$json_files" ] || add repo json . "check_json"
       sh_files=$( { repo_files '\.sh$'; repo_files '^\.githooks/'; } )
       [ -z "$sh_files" ] || add repo shell . "check_shell"
