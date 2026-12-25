@@ -45,3 +45,11 @@ sleeps and longer timeouts in tests. The four tests are the starting list for Le
 ## Open follow-ups
 
 - Lesson 4 (owner of the teaching track): rewrite or quarantine the four tests.
+
+## Recurred 2026-12-25
+
+The pre-push hook's `verify.sh --full` failed three times on `round-view` "stays fast when the deepest
+coroutines sort first" (585 ms, 526 ms, 771 ms against 500 ms) while pushing #341, at load averages 139,
+26 and 16 (the last with my own pre-commit verify running beside it). Alone the file passed 3 of 3; the
+push passed once nothing else of mine ran. No `--no-verify`, no change to the test. Each push now cost a
+retry: VZ-01 step 1 is what removes it.

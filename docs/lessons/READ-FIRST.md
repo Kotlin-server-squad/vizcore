@@ -9,7 +9,7 @@ entry behind any line that touches what you are about to do. Full list: [INDEX.m
 
 ## Lessons that recurred or carry high weight
 
-- When a test fails only under load, make it independent of wall-clock time (fake timers, a measured budget relative to a baseline, or a separate performance job) — because a retry turns a real slowdown into a pass. — [2026-12-06](2026-12-06-four-frontend-tests-fail-under-load.md)
+- When a test fails only under load, make it independent of wall-clock time (fake timers, a measured budget relative to a baseline, or a separate performance job) — because a retry turns a real slowdown into a pass. — [2026-12-06](2026-12-06-four-frontend-tests-fail-under-load.md) (recurred 2026-12-25)
 
 ## Themes that keep coming back
 
