@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Fast local check: the same definition of done as the agent stop gate. `git commit --no-verify`
+# skips it, which is why CI runs the same script. It checks the working tree, not exactly the
+# staged commit: unstaged edits are verified too.
+exec "$(git rev-parse --show-toplevel)/scripts/verify.sh" --changed

@@ -25,9 +25,9 @@ jobs:
         working-directory: backend
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
@@ -105,14 +105,16 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
         run: |
-          echo "### Published coroutine-viz-core + coroutine-viz-client" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Version:** ${VERSION}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Registry:** GitHub Packages" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Group:** com.jh.coroutine-visualizer" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Artifacts:** coroutine-viz-core, coroutine-viz-client" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo '```kotlin' >> "$GITHUB_STEP_SUMMARY"
-          echo "implementation(\"com.jh.coroutine-visualizer:coroutine-viz-core:${VERSION}\")" >> "$GITHUB_STEP_SUMMARY"
-          echo "implementation(\"com.jh.coroutine-visualizer:coroutine-viz-client:${VERSION}\")" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Published coroutine-viz-core + coroutine-viz-client"
+            echo ""
+            echo "- **Version:** ${VERSION}"
+            echo "- **Registry:** GitHub Packages"
+            echo "- **Group:** com.jh.coroutine-visualizer"
+            echo "- **Artifacts:** coroutine-viz-core, coroutine-viz-client"
+            echo ""
+            echo '```kotlin'
+            echo "implementation(\"com.jh.coroutine-visualizer:coroutine-viz-core:${VERSION}\")"
+            echo "implementation(\"com.jh.coroutine-visualizer:coroutine-viz-client:${VERSION}\")"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

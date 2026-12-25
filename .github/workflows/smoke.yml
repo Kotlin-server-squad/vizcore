@@ -16,9 +16,9 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: 25
@@ -32,7 +32,7 @@ jobs:
         run: ./gradlew shadowJar --console=plain
         working-directory: backend
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
@@ -40,12 +40,12 @@ jobs:
         run: pip install -r scripts/smoke/requirements.txt
 
       - name: Run golden-path smoke test
-        run: scripts/smoke/run-smoke.sh "$(ls backend/build/libs/*-all.jar | head -1)"
+        run: scripts/smoke/run-smoke.sh "$(find backend/build/libs -name '*-all.jar' | sort | head -1)"
 
   docker-images:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Root context for both: backend/Dockerfile copies backend/ plus every SDK module in
       # the default build, and frontend/Dockerfile needs shared/api-types next to frontend/.
@@ -105,7 +105,7 @@ jobs:
       # wizard gives apps the UI's own address when the page comes from this image (#252). The
       # upgrade must reach the backend through the proxy (101, not 404), events sent on it must
       # land in the session, and the backend's Origin check must still refuse a foreign page.
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 

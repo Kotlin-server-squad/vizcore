@@ -5,40 +5,69 @@ name: Gate
 # a single result. Skipped parts count as passing; a failed or cancelled part fails the gate.
 # Rollout: it only reports for now, next to the old per-part CI. Once it has agreed with that
 # CI on several pull requests, the old pull_request triggers go and the gate becomes required.
+# Besides the parts it runs the harness checks of the autonomous kit (as in flowwave):
+#   repo           scripts/verify.sh --full --only repo: docs, JSON, shell, Python, workflows and
+#                  the harness cases (the same script agents and git hooks run)
+#   harness-guard  .github/guards/harness-guard.sh from the BASE branch against this pull request:
+#                  no weakened tests or checks without a maintainer's label
+#   gitleaks       the secret scan of the tested history
+# Runners: GitHub-hosted (a public repository: free minutes). The kit's homelab pools belong to
+# another organisation (decision in docs/adr/README.md, deviations).
 on:
   pull_request:
+    # labeled/unlabeled: the harness guard reads the maintainer's labels, so a label change re-runs it
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push or label cancels the pull request's older run.
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       frontend: ${{ steps.diff.outputs.frontend }}
       backend: ${{ steps.diff.outputs.backend }}
       core: ${{ steps.diff.outputs.core }}
+      smoke: ${{ steps.diff.outputs.smoke }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Which parts changed
         id: diff
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          files=$(git diff --name-only "$BASE" HEAD)
+          # --no-renames: a moved file counts on both sides (moving out of backend/ changes backend/).
+          # core.quotePath=false: a non-ASCII path stays plain, so ^backend/ still matches it.
+          files=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE" HEAD)
           echo "Changed files:"; echo "$files"
-          has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
+          # Not grep -q: under pipefail it can exit before echo finishes, and a match reads as false.
+          has() { if printf '%s\n' "$files" | grep -E "$1" >/dev/null; then echo true; else echo false; fi; }
           # A change to any workflow runs everything: the checks themselves changed.
           workflows='^\.github/workflows/'
-          # Same paths as the triggers in ci-frontend.yml, ci-backend.yml and ci-core.yml.
-          frontend=$(has "^frontend/|$workflows")
+          # Same paths as the triggers in ci-frontend.yml, ci-backend.yml and ci-core.yml, plus what
+          # the frontend build reads from outside frontend/ (.nvmrc, the pnpm pin in package.json,
+          # shared/api-types), as verify.sh does.
+          frontend=$(has "^frontend/|^\.nvmrc$|^package\.json$|^shared/api-types/|$workflows")
           backend=$(has "^backend/|^frontend/src/test/demo-catalog\.json$|^frontend/src/content/gallery/will-see\.json$|^docker-compose(\.prod)?\.yml$|$workflows")
           core=$(has "^backend/coroutine-viz-core/|$workflows")
-          echo "frontend=$frontend backend=$backend core=$core"
+          # smoke.yml runs on its own only for pull requests into main; its own files count here too.
+          smoke=$(has "^scripts/smoke/|$workflows")
+          echo "frontend=$frontend backend=$backend core=$core smoke=$smoke"
           {
             echo "frontend=$frontend"
             echo "backend=$backend"
             echo "core=$core"
+            echo "smoke=$smoke"
           } >> "$GITHUB_OUTPUT"
 
   frontend:
@@ -58,21 +87,146 @@ jobs:
 
   smoke:
     needs: changes
-    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true'
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.smoke == 'true'
     uses: ./.github/workflows/smoke.yml
 
+  repo:
+    name: verify --full --only repo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # shellcheck is pinned too: the image's older one reports warnings a current one does not
+      # (SC2015, SC2317), so a script that passes locally failed here.
+      - name: actionlint 1.7.12 and shellcheck 0.11.0 (sha256 checked); jq and python3 come with the image
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o actionlint.tgz \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tgz" | sha256sum -c -
+          curl -fsSL --retry 3 -o shellcheck.tar.xz \
+            https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
+          echo "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198  shellcheck.tar.xz" | sha256sum -c -
+          mkdir -p bin
+          tar -xzf actionlint.tgz -C bin actionlint
+          tar -xJf shellcheck.tar.xz -C bin --strip-components=1 shellcheck-v0.11.0/shellcheck
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          jq --version; shellcheck --version | sed -n 2p; python3 --version
+
+      # --full skips the uncovered-file check, so it runs here on the pull request's own files:
+      # a file no check reads fails, as it does locally (the owner's NO_CHECK list decides).
+      - name: Every changed file has a check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          # Deleted files are left out, as verify.sh --changed does: a removal needs no check of its own.
+          files=$(git -c core.quotePath=false diff --no-renames --diff-filter=d --name-only "$BASE" HEAD)
+          printf '%s\n' "$files" | scripts/verify.sh --files - --dry-run
+
+      - name: scripts/verify.sh --full --only repo
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: scripts/verify.sh --full --only repo
+
+  harness-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the BASE branch (the guard the pull request cannot edit)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          path: head
+          persist-credentials: false
+      - name: Run the base-branch guard against the pull request
+        working-directory: head
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ALLOW_TEST_REMOVAL: ${{ contains(github.event.pull_request.labels.*.name, 'allow-test-removal') }}
+          ALLOW_HARNESS_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'harness-change') }}
+        run: |
+          if [ ! -f ../base/.github/guards/harness-guard.sh ]; then
+            # Fail closed: only the pull request that introduces the guard passes here, with a maintainer's label.
+            if [ -f .github/guards/harness-guard.sh ] && [ "$ALLOW_HARNESS_CHANGE" = true ]; then
+              echo "::notice::no harness guard on the base branch; this pull request introduces it (harness-change)"
+              exit 0
+            fi
+            echo "::error::the base branch has no harness guard. Target a branch that has it (main, phase/<id>), or a maintainer applies harness-change to the pull request that introduces it."
+            exit 1
+          fi
+          # The checkout is GitHub's merge commit. The event's base SHA can be older than the base that
+          # was merged; then changes already on the base branch would count as this pull request's.
+          if [ "$(git rev-parse -q --verify 'HEAD^2')" = "$HEAD_SHA" ]; then BASE_SHA=$(git rev-parse 'HEAD^1'); export BASE_SHA; fi
+          bash ../base/.github/guards/harness-guard.sh
+
+  gitleaks:
+    name: gitleaks (history of the tested commit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: gitleaks 8.30.1 (sha256 checked)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o gitleaks.tgz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
+          mkdir -p bin
+          tar -xzf gitleaks.tgz -C bin gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      # Code and history; every finding fails. Exceptions only by a maintainer, in .gitleaksignore
+      # with a reason and a date (scripts/protected-paths.txt). --log-opts: the history of the tested
+      # commit only (the merge commit: base plus branch), not every fetched branch. Inline
+      # gitleaks:allow comments are ignored and the built-in rules are forced, so a file in the
+      # checkout cannot switch the scan off. gitleaks exits 0 when its git log fails, so any ERR
+      # line fails the job.
+      - name: Secret scan
+        run: |
+          set -euo pipefail
+          printf '[extend]\nuseDefault = true\n' > "$RUNNER_TEMP/gitleaks.toml"
+          gitleaks git --redact --no-banner --exit-code 1 --ignore-gitleaks-allow \
+            --config "$RUNNER_TEMP/gitleaks.toml" \
+            --log-opts="--diff-merges=remerge --text --no-textconv HEAD --" . 2>&1 \
+            | tee "$RUNNER_TEMP/gitleaks.log"
+          if sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/gitleaks.log" | grep -qE '^[^ ]+ ERR '; then
+            echo "gitleaks reported an error (see above): the scan is incomplete" >&2
+            exit 1
+          fi
+
   gate:
-    needs: [changes, frontend, backend, core, smoke]
+    needs: [changes, frontend, backend, core, smoke, repo, harness-guard, gitleaks]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: One result for the whole pull request
         env:
           RESULTS: ${{ toJSON(needs.*.result) }}
           FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          # The harness jobs always run: skipped would mean they never checked anything.
+          HARNESS_OK: ${{ needs.changes.result == 'success' && needs.repo.result == 'success' && needs.harness-guard.result == 'success' && needs.gitleaks.result == 'success' }}
         run: |
-          echo "Results (changes, frontend, backend, core, smoke): $RESULTS"
-          if [ "$FAILED" = "true" ]; then
+          echo "Results (changes, frontend, backend, core, smoke, repo, harness-guard, gitleaks): $RESULTS"
+          if [ "$FAILED" = "true" ] || [ "$HARNESS_OK" != "true" ]; then
             echo "Gate failed: at least one check failed or was cancelled."
             exit 1
           fi

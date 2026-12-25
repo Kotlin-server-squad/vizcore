@@ -1,0 +1,75 @@
+# .github/workflows/pr-agent.yml: AI review of every pull request (PR-Agent on an open model hosted
+# by Ollama Cloud), as in flowwave and planwave. Advisory only: it comments, it never gates.
+# "gate" in gate.yml decides whether a change is done.
+# Needs the repository secret OLLAMA_API_KEY (an ollama.com key, set by the owner). Without it, and
+# on pull requests from forks (also when a maintainer comments on one), the job does nothing and succeeds.
+# The model is any name from https://ollama.com/api/tags.
+# A maintainer comments "/review", "/describe" or "/improve" on a pull request to run it again.
+# Public repository: a comment from anyone else never runs it (it would spend the owner's key).
+name: pr-agent
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+jobs:
+  pr-agent:
+    if: >-
+      github.event.sender.type != 'Bot' &&
+      (github.event_name == 'pull_request' ||
+       (github.event.issue.pull_request && startsWith(github.event.comment.body, '/') &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)))
+    # PR-Agent runs from its PyPI package at a fixed version, not its Docker action.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HAS_KEY: ${{ secrets.OLLAMA_API_KEY != '' }}
+    steps:
+      - name: Skip without a model key
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::OLLAMA_API_KEY is not set (or this is a fork); PR-Agent skipped"
+      # A comment runs in this repository with its secrets, even on a fork's pull request, and the
+      # model would read the fork's diff. Run only for pull requests whose branch lives here.
+      - name: Only pull requests from this repository
+        id: origin
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.head.repo.full_name // ""')
+          if [ "$head" = "$GITHUB_REPOSITORY" ]; then echo "run=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::pull request from ${head:-a deleted fork}; PR-Agent skipped"; echo "run=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Install PR-Agent
+        if: env.HAS_KEY == 'true' && steps.origin.outputs.run == 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pr-agent"
+          "$RUNNER_TEMP/pr-agent/bin/pip" install --quiet --disable-pip-version-check 'pr-agent[github]==0.51.0'
+      - name: PR-Agent
+        if: env.HAS_KEY == 'true' && steps.origin.outputs.run == 'true'
+        # the module the action's Docker image runs (pr_agent/servers/github_action_runner.py)
+        run: '"$RUNNER_TEMP/pr-agent/bin/python" -m pr_agent.servers.github_action_runner'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OLLAMA.API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+          OLLAMA.API_BASE: https://ollama.com
+          CONFIG.MODEL: ollama/deepseek-v4.1-flash # best price/performance; deepseek-v4-pro if reviews are weak
+          CONFIG.FALLBACK_MODELS: '[]'
+          CONFIG.CUSTOM_MODEL_MAX_TOKENS: '128000'
+          CONFIG.AI_TIMEOUT: '600' # a hosted open model on a large diff needs more than the default 120 s
+          CONFIG.DUPLICATE_PROMPT_EXAMPLES: 'true' # helps open models keep PR-Agent's YAML output shape
+          GITHUB_ACTION_CONFIG.AUTO_DESCRIBE: 'false' # keep the human-written PR body
+          GITHUB_ACTION_CONFIG.AUTO_REVIEW: 'true'
+          GITHUB_ACTION_CONFIG.AUTO_IMPROVE: 'true'
+          PR_REVIEWER.EXTRA_INSTRUCTIONS: >-
+            Read AGENTS.md for the repository rules. Flag weakened tests, skipped checks,
+            new sleeps or retries in tests, and secrets or personal data in code or logs.
+            vizcore specifics: GlobalScope or unstructured coroutines in Kotlin, real time
+            (delay, Thread.sleep) in a test instead of virtual time (runTest), a change to the
+            event model or the session API that contradicts a decision in docs/adr/, a UI that
+            does not work in all four looks (frontend/src/looks/), and data shown as known when
+            it is missing (the app says "unknown" instead). Write the review in English.
