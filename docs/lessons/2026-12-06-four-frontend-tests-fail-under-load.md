@@ -2,14 +2,14 @@
 id: L-20261206-four-frontend-tests-fail-under-load
 date: 2026-12-06
 type: bug
-status: open
+status: resolved
 area: frontend-tests
 tags: [frontend-tests, flaky, wall-clock, verify]
 weight: high
 promoted_to: ""
 decided_by: "Claude (mechanical): recorded, no retry added"
 cost: "one false FAIL of scripts/verify.sh"
-evidence: ["PR #340", "docs/ai-native/roadmap.md (Lesson 4)"]
+evidence: ["PR #340", "docs/ai-native/roadmap.md (Lesson 4)", "PR #342", "PR #343", "PR #344", "VZ-01 step 17 PR (three runs under load)"]
 ---
 
 # Four frontend tests fail when the machine is busy: they measure wall-clock time
@@ -33,8 +33,31 @@ it with a retry or a longer timeout, which hides real slowness.
 
 ## How we resolved it
 
-Not yet. No retry was added to verify.sh on purpose; the harness guard in CI now blocks new retries,
-sleeps and longer timeouts in tests. The four tests are the starting list for Lesson 4.
+VZ-01 (steps 14-16) made each test independent of wall-clock time, without retries, sleeps or longer
+timeouts:
+
+- round-view "stays fast…" (PR #342) counts reads of `parentId` on a 4 000-long chain against a bound,
+  and checks that twice the chain costs at most 2.5x the reads, instead of timing a 20 000-long chain
+  against 500 ms. No `performance.now` is left in the file.
+- CoroutineTreeGraph "can fit a very broad tree" and "zooms by a factor per Ctrl + wheel notch"
+  (PR #343) render 100 cards into a 120 px canvas, the same ~0.0037 fitted scale as 1 000 cards in
+  1 200 px, and run in ~110-130 ms instead of ~1 s. The component did not change: its cost is linear
+  in the cards.
+- Look A "every rule of the look matches something on the page" (PR #344) renders a small attached app
+  (a 6-member round, the note from `summaryOnlyCount`) instead of 200+ cards that only pushed the
+  session past the node cap.
+
+Proof (step 17, 2026-12-25): one `yes` per core on a 10-core laptop, other projects' work running too,
+then `cd frontend && pnpm vitest run --testTimeout=3000` three times in a row. All three exited 0:
+
+| run | load avg before (1/5/15 min) | load avg after | result | duration |
+|---|---|---|---|---|
+| unloaded baseline | 8.44 18.61 19.93 | 23.21 20.87 20.68 | 200 files, 2096 tests passed | 46.24 s |
+| 1 | 55.65 28.85 23.57 | 172.79 70.73 39.89 | 200 files, 2096 tests passed | 73.35 s |
+| 2 | 172.79 70.73 39.89 | 211.17 101.81 54.21 | 200 files, 2096 tests passed | 78.22 s |
+| 3 | 211.17 101.81 54.21 | 256.74 139.37 72.22 | 200 files, 2096 tests passed | 71.53 s |
+
+The load during the runs (up to 256 on 10 cores) is close to the ~300 of the first failure.
 
 ## What we learned
 
@@ -44,7 +67,7 @@ sleeps and longer timeouts in tests. The four tests are the starting list for Le
 
 ## Open follow-ups
 
-- Lesson 4 (owner of the teaching track): rewrite or quarantine the four tests.
+None.
 
 ## Recurred 2026-12-25
 
