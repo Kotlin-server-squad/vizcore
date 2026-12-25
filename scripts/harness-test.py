@@ -192,6 +192,8 @@ def guard_cases():
         ("@Disabled in a module test", {"backend/coroutine-viz-core/src/test/kotlin/BTest.kt": kt.replace("@Test\n", "@Disabled\n    @Test\n", 1)}, False),
         ("another vitest config", {"frontend/vitest.config.mts": "export default {}\n"}, False),
         ("a deleted test file", {TS_TEST: None}, False),
+        ("a test removed, another added elsewhere", {KT_TEST: kt.replace("    @Test\n    fun b() {}\n", ""),
+                                                     TS_TEST: ts + "test('c', () => {})\n"}, False),
         ("a deleted @TestFactory file", {KT_TEST: None}, False),
         ("a commented-out test", {TS_TEST: ts.replace("test('b'", "// test('b'")}, False),
         ("a test in a block comment", {TS_TEST: ts.replace("test('b', () => {})", "/*\ntest('b', () => {})\n*/")}, False),

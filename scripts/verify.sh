@@ -48,7 +48,8 @@ cd "$root" || exit 2
 
 # --- which files changed ---------------------------------------------------------------------
 if [ -n "$files_from" ]; then
-  if [ "$files_from" = "-" ]; then files=$(cat); else files=$(cat "$files_from"); fi
+  # An unreadable list must not become an empty one: nothing checked would read as PASS.
+  if [ "$files_from" = "-" ]; then files=$(cat) || exit 2; else files=$(cat -- "$files_from") || { echo "verify: cannot read $files_from" >&2; exit 2; }; fi
   base_desc="file list"
 else
   base=$(git merge-base HEAD "$base_ref" 2>/dev/null) || { echo "verify: cannot find $base_ref (try git fetch)" >&2; exit 2; }

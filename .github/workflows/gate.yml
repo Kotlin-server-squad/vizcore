@@ -46,7 +46,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           # --no-renames: a moved file counts on both sides (moving out of backend/ changes backend/).
-          files=$(git diff --no-renames --name-only "$BASE" HEAD)
+          # core.quotePath=false: a non-ASCII path stays plain, so ^backend/ still matches it.
+          files=$(git -c core.quotePath=false diff --no-renames --name-only "$BASE" HEAD)
           echo "Changed files:"; echo "$files"
           # Not grep -q: under pipefail it can exit before echo finishes, and a match reads as false.
           has() { if printf '%s\n' "$files" | grep -E "$1" >/dev/null; then echo true; else echo false; fi; }

@@ -35,6 +35,11 @@ expect "a guard runs repo"         "repo"                  .github/guards/harnes
 many=(frontend/src/App.tsx)
 for i in $(seq 1 20000); do many+=("frontend/src/gen/f$i.ts"); done
 expect "a long list still selects" "frontend"              "${many[@]}"
+if "$here/verify.sh" --dry-run --files /nonexistent/list >/dev/null 2>&1; then
+  echo "FAIL an unreadable --files list passed"; fails=$((fails + 1))
+else
+  echo "ok   an unreadable --files list fails"
+fi
 expect "no-check files run nothing" "none"                 LICENSE .git-ai-ignore docs-site/sidebars.js docs/assets/a.png
 expect "no changes runs nothing"   "none"
 

@@ -74,11 +74,8 @@ TEST_CASE_RE='@Test([^A-Za-z]|$)|@(Parameterized|Repeated)Test|@Test(Factory|Tem
 uncommented() {
   awk '/^[[:space:]]*\/\*/ { c = 1 } { if (!c && $0 !~ /^[[:space:]]*\/\//) print } /\*\// { c = 0 }'
 }
-# test_cases <commit>: the number of test cases in all test files.
-test_cases() {
-  git grep --text -lE "$TEST_CASE_RE" "$1" -- "${TEST_PATHS[@]}" 2>/dev/null \
-    | while IFS= read -r f; do git show "$f" | uncommented; done | grep -cE "$TEST_CASE_RE"
-}
+# cases_in <commit> <file>: the number of test cases in one file at that commit (0 when absent).
+cases_in() { git show "$1:$2" 2>/dev/null | uncommented | grep -cE "$TEST_CASE_RE"; }
 removed_tests=0
 while IFS= read -r f; do
   [ -n "$f" ] || continue
@@ -88,10 +85,16 @@ if [ "$removed_tests" = 1 ] && ! allowed ALLOW_TEST_REMOVAL; then
   err "test files deleted, moved or renamed. A maintainer must apply the allow-test-removal label."
 fi
 
-# 3b. Test cases removed from files that stay: the number of test markers must not shrink
-b=$(test_cases "$base"); h=$(test_cases HEAD)
-if [ "$h" -lt "$b" ] && ! allowed ALLOW_TEST_REMOVAL; then
-  err "test cases shrank from $b to $h. Keep the tests, or a maintainer applies allow-test-removal with the reason in the PR."
+# 3b. Test cases removed from files that stay: per file, the number of test markers must not
+# shrink. Per file, not repo-wide: a new test elsewhere must not hide a removed one (Codex review).
+shrunk=""
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  b=$(cases_in "$base" "$f"); h=$(cases_in HEAD "$f")
+  [ "$h" -lt "$b" ] && shrunk="$shrunk $f ($b -> $h)"
+done < <(git diff --diff-filter=M --no-renames --name-only "$base" HEAD | grep -E "$TEST_FILE_RE")
+if [ -n "$shrunk" ] && ! allowed ALLOW_TEST_REMOVAL; then
+  err "test cases removed from:$shrunk. Keep the tests, or a maintainer applies allow-test-removal with the reason in the PR."
 fi
 
 # 4. Sleeps and timeouts in tests, and test retries, must not grow
