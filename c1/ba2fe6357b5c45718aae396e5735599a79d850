@@ -1,0 +1,23 @@
+docs/lessons/2026-12-06-four-frontend-tests-fail-under-load.md
+  s_b6af1355f484ad::t_bc647a2dc47218 5,12,38,44,48
+  s_b6af1355f484ad::t_aebb35a077ac47 10-11,36-37,39-43,45-47,49-54,68
+docs/lessons/INDEX.md
+  s_b6af1355f484ad::t_68c32fba52844a 5
+  s_b6af1355f484ad::t_f40b52a445aa64 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c1ba2fe6357b5c45718aae396e5735599a79d850",
+  "prompts": {},
+  "sessions": {
+    "s_b6af1355f484ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4389665-5453-4a99-9c54-c38dded64e64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}
