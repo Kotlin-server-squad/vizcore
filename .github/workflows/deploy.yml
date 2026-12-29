@@ -95,7 +95,7 @@ jobs:
 
       # Root context: backend/Dockerfile copies backend/ plus every SDK module the default
       # build includes, so the build cannot be scoped to ./backend.
-      - uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: backend/Dockerfile
@@ -152,7 +152,7 @@ jobs:
 
       # Root context: frontend/Dockerfile needs shared/api-types next to frontend/ for
       # `pnpm build` (tsc + vite) to resolve @vizcor/api-types.
-      - uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: frontend/Dockerfile
