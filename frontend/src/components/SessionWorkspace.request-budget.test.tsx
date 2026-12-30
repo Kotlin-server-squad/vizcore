@@ -5,6 +5,8 @@ import type { ReactNode } from 'react'
 import { SessionWorkspace } from './SessionWorkspace'
 import { apiClient } from '@/lib/api-client'
 import { shouldRetryQuery } from '@/lib/query-client'
+import { CoroutineState } from '@/types/api'
+import { Inspector } from './workspace/Inspector/Inspector'
 
 /**
  * Request budget for an open workspace (#124 / #137).
@@ -323,6 +325,27 @@ describe('SessionWorkspace request budget (#124 / #137)', () => {
     expect(timelineReads.length).toBeGreaterThan(0)
     // 46 for the page (see above) + 6 for the selected coroutine's timeline.
     expect((requestCount() - start) / 5).toBeLessThanOrEqual(52)
+  })
+
+  it("the Inspector alone, its coroutine's newest event changing every second: its timeline adds at most 6 a minute (Part 7)", async () => {
+    // In the workspace test above, how often the Inspector sees a new event depends on how often the workspace renders
+    // inside its 15 s act() rounds. Here it gets one update per fake second, as on a live page, whatever that cadence.
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: shouldRetryQuery } } })
+    const worker = { id: 'c-1', jobId: 'j-1', parentId: null, scopeId: 's', label: 'worker', state: CoroutineState.ACTIVE }
+    const inspector = (liveSeq?: number) => (
+      <QueryClientProvider client={queryClient}>
+        <Inspector sessionId={SESSION} coroutine={worker} readOnly={false} liveSeq={liveSeq} />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(inspector())
+    await advance(15_000)
+    const fetchesBefore = fetchMock.mock.calls.length
+    let seq = 0
+    await advance(5 * MINUTE, 1000, () => rerender(inspector(++seq)))
+    expect(seq).toBe(300)
+    const timelineReads = fetchMock.mock.calls.slice(fetchesBefore).filter(([u]) => String(u).includes('/coroutines/c-1/timeline'))
+    expect(timelineReads.length / 5).toBeLessThanOrEqual(6)
+    expect(timelineReads.length).toBeGreaterThan(0)
   })
 
   it('stream ON but SSE down: falls back to a slow poll, still well under the limit', async () => {
