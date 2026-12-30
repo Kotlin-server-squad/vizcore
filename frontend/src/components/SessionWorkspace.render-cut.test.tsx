@@ -191,15 +191,26 @@ describe('SessionWorkspace — what one live event re-renders (VZ-02)', () => {
     expect(screen.getByTestId('mutex-state')).toHaveTextContent('order-1')
   })
 
-  it('the hidden Learn panel still follows events: its story passes chapters as the run reaches them', () => {
-    const started = [co('coroutine.started', 'c-1')]
+  it('the hidden Learn panel still follows events: its story passes chapters as the run reaches them', async () => {
+    // The cancellation demo's first chapter waits for fetch-activity-feed's first suspension.
+    vi.mocked(useSession).mockReturnValue({ data: { ...SNAPSHOT, demoId: 'cancellation' }, isLoading: false, refetch: vi.fn() } as unknown as ReturnType<typeof useSession>)
+    const feed = (kind: string) => ev(kind, { coroutineId: 'c-9', jobId: 'j-c-9', parentCoroutineId: null, scopeId: 's', label: 'fetch-activity-feed' })
+    const started = [feed('coroutine.created'), feed('coroutine.started')]
     stream(started)
     const { rerender } = render(<SessionWorkspace sessionId="session-1" startLive />, { wrapper })
+    await userEvent.click(screen.getByRole('tab', { name: 'Learn' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Show chapters as the run reaches them' }))
+    await userEvent.click(screen.getByRole('tab', { name: /Evidence/ }))
     expect(screen.getByRole('tab', { name: 'Learn' })).toHaveAttribute('aria-selected', 'false')
-    const before = { ...renders }
 
-    stream([...started, co('coroutine.completed', 'c-1')])
+    // The chapter's moment arrives while Learn is hidden, then leaves the live list before Learn is opened again.
+    stream([...started, feed('coroutine.suspended')])
     rerender(<SessionWorkspace sessionId="session-1" startLive />)
-    expect(renders.learn - before.learn).toBeGreaterThan(0)
+    stream(started)
+    rerender(<SessionWorkspace sessionId="session-1" startLive />)
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Learn' }))
+    expect(screen.getByTestId('story-recorded')).toHaveTextContent('fetch-activity-feed suspended')
+    expect(screen.getByText('Chapter 2 of 5')).toBeInTheDocument()
   })
 })
