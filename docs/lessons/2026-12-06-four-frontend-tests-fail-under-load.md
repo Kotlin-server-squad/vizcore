@@ -66,3 +66,48 @@ coroutines sort first" (585 ms, 526 ms, 771 ms against 500 ms) while pushing #34
 26 and 16 (the last with my own pre-commit verify running beside it). Alone the file passed 3 of 3; the
 push passed once nothing else of mine ran. No `--no-verify`, no change to the test. Each push now cost a
 retry: VZ-01 step 1 is what removes it (done in PR #342).
+
+## Recurred 2026-12-29
+
+`SessionWorkspace.request-budget.test.tsx` "stream ON with a busy stream" ran over 30 s at load 54
+on 2026-12-29, and the tests after it in the file then failed too. Its `{ timeout: 30_000 }` hid how
+slow it was. Alone it took about 1.6 to 2.6 s. The test was not measuring wall time; it was simply
+expensive. It ran 300 `act()` rounds, one per fake second, and React rendered the whole
+SessionWorkspace again on every event (a Profiler counted 320 commits in five fake minutes, 5-8 ms of
+CPU each in dev-mode React on jsdom).
+
+What changed (VZ-02 step 1, plan step 18 as amended by Jiri on 2026-12-30, option A: 2 000 ms per
+test in the Check):
+
+- A fake `setInterval(1000)` emits the events, the `act()` rounds are 15 s long, and each stream test
+  asserts that it emitted exactly 300 events. The file sets no timeout of its own any more.
+- `RoundBar` renders its up to 200 round `<option>`s only when one of them, or the problem group's
+  label, changes (a `memo` child that compares them by content). A real live workspace saves the same
+  work: one re-render of the round list per event.
+- Claude's own choice, which the amended plan did not make (it follows the file's rule "only purely
+  visual children are stubbed"; reverse it by deleting the two `vi.mock` lines): the dock's
+  `EvidencePanels` and `LearnPanel` are stubbed too. Neither reads the server, and they doubled the CPU
+  of the selected-coroutine test. The request counts per endpoint are the same with and without them.
+
+Before and after, alternating runs of the old and the new file at load 97-102. The values are
+wall time / process CPU in ms, from the second of two runs:
+
+| test | phase | before | after |
+|---|---|---|---|
+| busy stream | render and first load | 95 / 100 | 65 / 99 |
+| busy stream | round list to 200 (3x "more") | 98 / 112 | 70 / 86 |
+| busy stream | five measured minutes | 1 986 / 2 192 | 627 / 770 |
+| busy stream | assertions | 5 / 1 | 1 to 201 / 1 |
+| selected coroutine | render and first load | 96 / 58 | 41 / 59 |
+| selected coroutine | List and Inspect | 51 / 69 | 38 / 52 |
+| selected coroutine | five measured minutes | 2 614 / 2 166 | 886 / 759 |
+
+Five minutes of events now cost about 0.75 s of CPU instead of 2.1 s. In wall time a test still takes
+0.6 to 4.5 s at load 70-120 on the 10-core laptop, depending on what else runs. An induced regression
+(the stream refresh window cut from 5 s to 1 s) fails "busy stream" with "expected 189.4 to be less
+than or equal to 46".
+
+- When a test is slow because it renders a lot, count its renders before you shorten anything. One
+  `act()` round per fake second multiplies every render the page does. A test that keeps the whole
+  page can only cut the rounds and the purely visual work. Under heavy load, a per-test wall-time
+  limit will still trip.
