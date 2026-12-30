@@ -85,9 +85,13 @@ test in the Check):
   label, changes (a `memo` child that compares them by content). A real live workspace saves the same
   work: one re-render of the round list per event.
 - Claude's own choice, which the amended plan did not make (it follows the file's rule "only purely
-  visual children are stubbed"; reverse it by deleting the two `vi.mock` lines): the dock's
-  `EvidencePanels` and `LearnPanel` are stubbed too. Neither reads the server, and they doubled the CPU
-  of the selected-coroutine test. The request counts per endpoint are the same with and without them.
+  visual children are stubbed"; reverse it by deleting the `vi.mock` line): the dock's `LearnPanel`
+  is stubbed. It uses no query hook and only draws what the workspace hands it.
+- `EvidencePanels` was stubbed too in the first build, because the request counts per endpoint were
+  the same with and without it. The code review before the PR found that `DispatcherOverview` inside
+  it reads `/threads` (`useThreadLanesByDispatcher`), so the stub broke the file's rule and would hide
+  a future poll there. The stub was removed before the PR. Equal request counts today do not prove
+  that a child cannot issue requests; read its hooks before you stub it.
 
 Before and after, alternating runs of the old and the new file at load 97-102. The values are
 wall time / process CPU in ms, from the second of two runs:
@@ -101,6 +105,9 @@ wall time / process CPU in ms, from the second of two runs:
 | selected coroutine | render and first load | 96 / 58 | 41 / 59 |
 | selected coroutine | List and Inspect | 51 / 69 | 38 / 52 |
 | selected coroutine | five measured minutes | 2 614 / 2 166 | 886 / 759 |
+
+The "after" column was measured with `EvidencePanels` still stubbed. Without that stub (the final
+file), whole stream tests took 670 to 870 ms of wall time at load 45-50, against 490 to 550 ms with it.
 
 Five minutes of events now cost about 0.75 s of CPU instead of 2.1 s. In wall time a test still takes
 0.6 to 4.5 s at load 70-120 on the 10-core laptop, depending on what else runs. An induced regression

@@ -24,10 +24,8 @@ vi.mock('./CoroutineTreeGraph', () => ({
   CoroutineTreeGraph: () => <div data-testid="coroutine-tree-graph" />,
 }))
 vi.mock('./export/ExportMenu', () => ({ ExportMenu: () => <div data-testid="export-menu" /> }))
-// The dock's evidence and learn panels only draw what the workspace hands them (none reads the server), and the
-// workspace renders them again on every event: with them, five minutes of events cost about twice the CPU (VZ-02).
-// The request counts per endpoint are the same with and without them.
-vi.mock('./workspace/EvidencePanels', () => ({ EvidencePanels: () => <div data-testid="evidence-panels" /> }))
+// The dock's learn panel only draws what the workspace hands it (it has no query hook), and the workspace renders
+// it again on every event. The evidence panels stay real: DispatcherOverview in them reads /threads.
 vi.mock('./workspace/LearnPanel', () => ({ LearnPanel: () => <div data-testid="learn-panel" /> }))
 vi.mock('@/hooks/use-record-replay', () => ({
   useRecordReplay: () => ({
