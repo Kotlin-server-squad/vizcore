@@ -93,26 +93,39 @@ test in the Check):
   a future poll there. The stub was removed before the PR. Equal request counts today do not prove
   that a child cannot issue requests; read its hooks before you stub it.
 
-Before and after, alternating runs of the old and the new file at load 97-102. The values are
-wall time / process CPU in ms, from the second of two runs:
+Before and after, the final file (`EvidencePanels` real), old and new file run alternately twice at
+load 19-23 (the review of round 1 asked for the final configuration and every phase; the first table
+had been measured with `EvidencePanels` stubbed). Wall time / process CPU in ms, from the second
+run:
 
 | test | phase | before | after |
 |---|---|---|---|
-| busy stream | render and first load | 95 / 100 | 65 / 99 |
-| busy stream | round list to 200 (3x "more") | 98 / 112 | 70 / 86 |
-| busy stream | five measured minutes | 1 986 / 2 192 | 627 / 770 |
-| busy stream | assertions | 5 / 1 | 1 to 201 / 1 |
-| selected coroutine | render and first load | 96 / 58 | 41 / 59 |
-| selected coroutine | List and Inspect | 51 / 69 | 38 / 52 |
-| selected coroutine | five measured minutes | 2 614 / 2 166 | 886 / 759 |
+| busy stream | render and first load | 64 / 84 | 56 / 77 |
+| busy stream | round list to 200 (3x "more") | 64 / 87 | 57 / 72 |
+| busy stream | settle (15 s) | 8 / 12 | 11 / 18 |
+| busy stream | five measured minutes | 1 111 / 1 577 | 535 / 783 |
+| busy stream | assertions | 1 / 1 | 1 / 1 |
+| selected coroutine | render and first load | 33 / 44 | 30 / 43 |
+| selected coroutine | List and Inspect | 34 / 43 | 41 / 56 |
+| selected coroutine | settle (15 s) | 7 / 13 | 4 / 4 |
+| selected coroutine | five measured minutes | 1 409 / 1 602 | 717 / 830 |
+| selected coroutine | assertions | 0 / 0 | 0 / 0 |
 
-The "after" column was measured with `EvidencePanels` still stubbed. Without that stub (the final
-file), whole stream tests took 670 to 870 ms of wall time at load 45-50, against 490 to 550 ms with it.
+The first run gave the same picture (five minutes: 1 202 and 1 639 ms before, 542 and 698 ms after).
+Five minutes of events now cost about 0.8 s of CPU instead of 1.6 to 2 s. The step's Check passed at
+load 45-50 with the stream tests at 732 and 819 ms.
 
-Five minutes of events now cost about 0.75 s of CPU instead of 2.1 s. In wall time a test still takes
-0.6 to 4.5 s at load 70-120 on the 10-core laptop, depending on what else runs. An induced regression
-(the stream refresh window cut from 5 s to 1 s) fails "busy stream" with "expected 189.4 to be less
-than or equal to 46".
+Under heavier load the limit trips. Single runs took up to 4.5 s at load 70-120 on the 10-core
+laptop, and with 48 busy processes beside it (load 120-180) both stream tests ran past Vitest's
+5 s default and the tests after them in the file failed too. A test that renders the whole workspace
+for 0.8 s of CPU cannot finish in 2 s of wall time when the machine is oversubscribed five times over;
+going further needs `SessionWorkspace.tsx` itself to render less, outside this step.
+
+An induced regression (the stream refresh window cut from 5 s to 1 s) fails "busy stream" with
+"expected 189.4 to be less than or equal to 46". A new test renders the `Inspector` alone with one
+update per fake second, so its 10 s timeline throttle is checked whatever the workspace's render
+cadence: at 9.9 s it fails with "expected 6.2 to be less than or equal to 6" (so does the workspace
+test).
 
 - When a test is slow because it renders a lot, count its renders before you shorten anything. One
   `act()` round per fake second multiplies every render the page does. A test that keeps the whole
