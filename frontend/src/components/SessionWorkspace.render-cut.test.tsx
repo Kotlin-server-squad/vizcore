@@ -13,7 +13,7 @@ import type { CoroutineState, SessionSnapshot, VizEvent } from '@/types/api'
  * reaches the page.
  */
 
-const renders = vi.hoisted(() => ({ canvas: 0, summary: 0, evidence: 0 }))
+const renders = vi.hoisted(() => ({ canvas: 0, summary: 0, evidence: 0, learn: 0 }))
 vi.mock('./workspace/CoroutineCanvas', async importOriginal => {
   const actual = await importOriginal<typeof import('./workspace/CoroutineCanvas')>()
   return {
@@ -41,6 +41,16 @@ vi.mock('./workspace/EvidencePanels', async importOriginal => {
     EvidencePanels: (props: Parameters<typeof actual.EvidencePanels>[0]) => {
       renders.evidence++
       return actual.EvidencePanels(props)
+    },
+  }
+})
+vi.mock('./workspace/LearnPanel', async importOriginal => {
+  const actual = await importOriginal<typeof import('./workspace/LearnPanel')>()
+  return {
+    ...actual,
+    LearnPanel: (props: Parameters<typeof actual.LearnPanel>[0]) => {
+      renders.learn++
+      return actual.LearnPanel(props)
     },
   }
 })
@@ -179,5 +189,17 @@ describe('SessionWorkspace — what one live event re-renders (VZ-02)', () => {
     await userEvent.click(screen.getByRole('tab', { name: /Evidence/ }))
     await userEvent.click(screen.getByRole('button', { name: /Locks and permits/ }))
     expect(screen.getByTestId('mutex-state')).toHaveTextContent('order-1')
+  })
+
+  it('the hidden Learn panel still follows events: its story passes chapters as the run reaches them', () => {
+    const started = [co('coroutine.started', 'c-1')]
+    stream(started)
+    const { rerender } = render(<SessionWorkspace sessionId="session-1" startLive />, { wrapper })
+    expect(screen.getByRole('tab', { name: 'Learn' })).toHaveAttribute('aria-selected', 'false')
+    const before = { ...renders }
+
+    stream([...started, co('coroutine.completed', 'c-1')])
+    rerender(<SessionWorkspace sessionId="session-1" startLive />)
+    expect(renders.learn - before.learn).toBeGreaterThan(0)
   })
 })

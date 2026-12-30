@@ -126,9 +126,11 @@ It now renders less per event: the main view (`CoroutineCanvas`, with the round 
 bar inside it) is a `memo`, and everything it is given keeps its identity while what it shows is the
 same (handlers through a stable `useHandler`, the activity lines kept while every line reads the
 same, the round bar, the notes and the timeline built in `useMemo`, one empty round list before the
-first read). The session summary is built only when its numbers change. A hidden dock panel
-(Problems, Evidence, Learn) is not drawn again until its tab is picked; it stays mounted, so its
-reads stay subscribed (#124). The Inspector still re-renders on each event of its coroutine, because
+first read). The session summary is built only when its numbers change. A hidden Problems or
+Evidence panel is not drawn again until its tab is picked; it stays mounted, so its reads stay
+subscribed (#124). Learn is left out: the code review found that its story's "Show chapters as the
+run reaches them" passes chapters while the tab is hidden, and a frozen panel would stall it once
+the live buffer shed the chapter's event. The Inspector still re-renders on each event of its coroutine, because
 its timeline throttle reads that. `SessionWorkspace.render-cut.test.tsx` pins it: ten events that
 change nothing shown re-render neither the main view nor the summary (red before the change:
 "expected 10 to be +0"), an event does not re-render the hidden Evidence panel (red: "expected 1 to

@@ -126,14 +126,15 @@ function choiceValue(choice: RoundChoice): string {
 /**
  * What one live event re-renders (VZ-02). A live page gets an event about every second, and each one rendered the
  * whole workspace again. The main view is memoized, and everything it is given keeps its identity while what it
- * shows is the same, so an event re-renders only the parts that show it (the header, Evidence, a selected
- * coroutine's Inspector).
+ * shows is the same, so an event re-renders only the parts that show it (the header, the shown dock panel, a
+ * selected coroutine's Inspector).
  */
 const MainView = memo(CoroutineCanvas)
 
 /**
  * A dock panel's contents, drawn again only while its tab is shown (VZ-02): a hidden panel keeps what it drew, and
  * when its tab is picked it draws the page as it is then. It stays mounted, so its reads stay subscribed (#124).
+ * Only for a panel with no effect that must follow the page while hidden (Problems, Evidence).
  */
 const ShownOnly = memo(
   function ShownOnly({ children }: { shown: boolean; children: ReactNode }) {
@@ -1422,7 +1423,7 @@ export function SessionWorkspace({
               )}
             </DockTabPanel>
             <DockTabPanel id="learn" selected={dockTab === 'learn'}>
-              <ShownOnly shown={dockTab === 'learn'}>
+              {/* Not ShownOnly: the story's "Show chapters as the run reaches them" passes chapters while hidden. */}
               <LearnPanel
                 story={
                   story && (
@@ -1443,7 +1444,6 @@ export function SessionWorkspace({
                   <RegistrationFlowView events={allEvents} />
                 )}
               </LearnPanel>
-              </ShownOnly>
             </DockTabPanel>
           </SessionDock>
         ),
