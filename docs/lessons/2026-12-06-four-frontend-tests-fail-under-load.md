@@ -162,3 +162,14 @@ test).
   `act()` round per fake second multiplies every render the page does. A test that keeps the whole
   page can only cut the rounds and the purely visual work. Under heavy load, a per-test wall-time
   limit will still trip.
+
+Review round 2 (2026-12-30) rejected the step on two counts. The owner accepted the first as a known
+limit: at load 80 and above the two stream tests take 3.3-4.0 s, under Vitest's 5 s default but over
+the Check's 2 s. The second was a weak guard test: the hidden-Learn test rendered no demo, so the page
+built no story and the test passed even with the story removed from `LearnPanel`. It now opens the
+cancellation demo, turns on "Show chapters as the run reaches them", hides Learn, emits the first
+chapter's moment and drops it from the live list, then opens Learn and asserts the chapter was
+recorded. It fails both with the story removed and with Learn frozen.
+
+- A guard test for "this keeps working while hidden" has to fail when the thing it guards is gone.
+  Run it red against a removal, not only against the change it was written for.
