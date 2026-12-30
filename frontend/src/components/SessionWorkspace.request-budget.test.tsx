@@ -24,6 +24,11 @@ vi.mock('./CoroutineTreeGraph', () => ({
   CoroutineTreeGraph: () => <div data-testid="coroutine-tree-graph" />,
 }))
 vi.mock('./export/ExportMenu', () => ({ ExportMenu: () => <div data-testid="export-menu" /> }))
+// The dock's evidence and learn panels only draw what the workspace hands them (none reads the server), and the
+// workspace renders them again on every event: with them, five minutes of events cost about twice the CPU (VZ-02).
+// The request counts per endpoint are the same with and without them.
+vi.mock('./workspace/EvidencePanels', () => ({ EvidencePanels: () => <div data-testid="evidence-panels" /> }))
+vi.mock('./workspace/LearnPanel', () => ({ LearnPanel: () => <div data-testid="learn-panel" /> }))
 vi.mock('@/hooks/use-record-replay', () => ({
   useRecordReplay: () => ({
     canRecord: false,
@@ -186,9 +191,27 @@ async function advance(ms: number, step = 1000, each?: (t: number) => void) {
   }
 }
 
+/** How much fake time one act() round of a long stretch covers: every round renders the whole workspace again. */
+const CHUNK = 15_000
+
+/**
+ * One event every fake second for `ms`, from a fake interval, so the act() rounds can be 15 s long: one round per
+ * event made each stream test take seconds of CPU (#124 / #137, VZ-02). Returns how many events it emitted.
+ */
+async function streamEvents(ms: number, emit: () => void) {
+  let emitted = 0
+  const ticker = setInterval(() => {
+    emit()
+    emitted++
+  }, 1000)
+  await advance(ms, CHUNK)
+  clearInterval(ticker)
+  return emitted
+}
+
 const MINUTE = 60_000
 
-describe('SessionWorkspace request budget (#124 / #137)', { timeout: 30_000 }, () => {
+describe('SessionWorkspace request budget (#124 / #137)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     fetchMock.mockClear()
@@ -209,7 +232,7 @@ describe('SessionWorkspace request budget (#124 / #137)', { timeout: 30_000 }, (
     const afterLoad = requestCount()
     expect(screen.getByRole('button', { name: 'Resume view' })).toBeInTheDocument()
 
-    await advance(5 * MINUTE)
+    await advance(5 * MINUTE, CHUNK)
 
     // The old 2 s metrics + threads polls alone were 60 requests a minute.
     expect(requestCount() - afterLoad).toBe(0)
@@ -251,7 +274,7 @@ describe('SessionWorkspace request budget (#124 / #137)', { timeout: 30_000 }, (
 
     // A new event every second for five minutes.
     let seq = 1
-    await advance(5 * MINUTE, 1000, () => {
+    const emitted = await streamEvents(5 * MINUTE, () => {
       es.emit('CoroutineSuspended', {
         kind: 'CoroutineSuspended',
         sessionId: SESSION,
@@ -260,6 +283,7 @@ describe('SessionWorkspace request budget (#124 / #137)', { timeout: 30_000 }, (
         coroutineId: 'c-1',
       })
     })
+    expect(emitted).toBe(300)
 
     const perMinute = (requestCount() - start) / 5
     // Three reads (snapshot, threads, metrics) per 5 s refresh window at most (36), plus the round list at most every
@@ -292,9 +316,10 @@ describe('SessionWorkspace request budget (#124 / #137)', { timeout: 30_000 }, (
     const fetchesBefore = fetchMock.mock.calls.length
     const start = requestCount()
     let seq = 1
-    await advance(5 * MINUTE, 1000, () => {
+    const emitted = await streamEvents(5 * MINUTE, () => {
       es.emit('CoroutineSuspended', { kind: 'CoroutineSuspended', sessionId: SESSION, seq: seq++, tsNanos: seq, coroutineId: 'c-1' })
     })
+    expect(emitted).toBe(300)
     const timelineReads = fetchMock.mock.calls.slice(fetchesBefore).filter(([u]) => String(u).includes('/coroutines/c-1/timeline'))
     expect(timelineReads.length / 5).toBeLessThanOrEqual(6)
     expect(timelineReads.length).toBeGreaterThan(0)
