@@ -119,7 +119,36 @@ Under heavier load the limit trips. Single runs took up to 4.5 s at load 70-120 
 laptop, and with 48 busy processes beside it (load 120-180) both stream tests ran past Vitest's
 5 s default and the tests after them in the file failed too. A test that renders the whole workspace
 for 0.8 s of CPU cannot finish in 2 s of wall time when the machine is oversubscribed five times over;
-going further needs `SessionWorkspace.tsx` itself to render less, outside this step.
+going further needed `SessionWorkspace.tsx` itself to render less, then outside the step.
+
+The owner then widened the step (second amendment, 2026-12-30, option B) to `SessionWorkspace.tsx`.
+It now renders less per event: the main view (`CoroutineCanvas`, with the round bar and the state
+bar inside it) is a `memo`, and everything it is given keeps its identity while what it shows is the
+same (handlers through a stable `useHandler`, the activity lines kept while every line reads the
+same, the round bar, the notes and the timeline built in `useMemo`, one empty round list before the
+first read). The session summary is built only when its numbers change. A hidden dock panel
+(Problems, Evidence, Learn) is not drawn again until its tab is picked; it stays mounted, so its
+reads stay subscribed (#124). The Inspector still re-renders on each event of its coroutine, because
+its timeline throttle reads that. `SessionWorkspace.render-cut.test.tsx` pins it: ten events that
+change nothing shown re-render neither the main view nor the summary (red before the change:
+"expected 10 to be +0"), an event does not re-render the hidden Evidence panel (red: "expected 1 to
+be +0"), and an event that changes an activity line, a new snapshot, and picking the Evidence tab
+still reach the page.
+
+React's Profiler, five fake minutes in each stream test: 172 commits cost 560 and 604 ms before,
+about 420 and 375 ms after; the main view rendered 172 times before and 6 after, the summary 172
+times before and once after. Old and new `SessionWorkspace.tsx` run alternately three times, the
+two stream tests in ms:
+
+| load | before (busy, selected) | after (busy, selected) |
+|---|---|---|
+| 23-32 (other runs on the laptop) | 634-718, 812-815 | 491-520, 511-582 |
+| 48-184 (24 busy processes added) | 4 147-4 357, 4 865-5 025 | 3 268-3 980, 3 418-3 773 |
+
+One "before" run at load 146 also failed four later tests in the file; no "after" run failed a test.
+The cut is about a quarter of the wall time. At load 80 and above on the 10-core laptop the two tests
+still take over 2 s: what is left is the header and the Inspector (they show every event), the
+query hooks in the workspace itself, and the test's own timers.
 
 An induced regression (the stream refresh window cut from 5 s to 1 s) fails "busy stream" with
 "expected 189.4 to be less than or equal to 46". A new test renders the `Inspector` alone with one
