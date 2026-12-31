@@ -1,0 +1,27 @@
+backend/build.gradle.kts
+  s_b6af1355f484ad::t_e8d8ac36a19865 38,61
+backend/coroutine-viz-agent/build.gradle.kts
+  s_b6af1355f484ad::t_2b88a270b8a19d 64
+backend/coroutine-viz-cli/build.gradle.kts
+  s_b6af1355f484ad::t_9daa5d9e4de97a 34
+backend/coroutine-viz-client/build.gradle.kts
+  s_b6af1355f484ad::t_2e97577d19d173 44
+backend/coroutine-viz-core/build.gradle.kts
+  s_b6af1355f484ad::t_3dfb7262ce8145 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "52192a1b266eec8d7a2a857058f6016a21d07d1f",
+  "prompts": {},
+  "sessions": {
+    "s_b6af1355f484ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4389665-5453-4a99-9c54-c38dded64e64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}
