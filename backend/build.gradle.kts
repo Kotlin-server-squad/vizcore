@@ -35,7 +35,7 @@ dependencies {
     // JWT auth (AUTH-03) — version from the Ktor BOM (io.ktor.plugin) so it tracks ktor-server-auth.
     implementation("io.ktor:ktor-server-auth-jwt")
     // Argon2id password verification for the token endpoint (AUTH-03, D-02). Maven Central, vetted.
-    implementation("com.password4j:password4j:1.8.2")
+    implementation("com.password4j:password4j:1.8.4")
     implementation("io.ktor:ktor-server-compression")
     implementation("io.ktor:ktor-server-cors")
     implementation("io.ktor:ktor-server-swagger")
@@ -58,7 +58,7 @@ dependencies {
     // BOM pins the version; all other coordinates inherit it (no per-artifact versions).
     // Do NOT add opentelemetry-sdk-extension-autoconfigure — it eagerly constructs/sets
     // a global, defeating the OTEL-01 construction gate (RESEARCH anti-pattern).
-    implementation(platform("io.opentelemetry:opentelemetry-bom:1.63.0"))
+    implementation(platform("io.opentelemetry:opentelemetry-bom:1.69.1"))
     implementation("io.opentelemetry:opentelemetry-api")
     implementation("io.opentelemetry:opentelemetry-sdk")
     implementation("io.opentelemetry:opentelemetry-exporter-otlp")
