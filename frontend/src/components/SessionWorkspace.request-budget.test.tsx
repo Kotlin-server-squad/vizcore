@@ -169,12 +169,17 @@ function requestCount() {
   return fetchMock.mock.calls.length + FakeEventSource.instances.length
 }
 
-function renderWorkspace() {
-  const queryClient = new QueryClient({
+// The production retry policy, so a failing read costs what it costs on a live page.
+function newQueryClient() {
+  return new QueryClient({
     defaultOptions: {
       queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: shouldRetryQuery },
     },
   })
+}
+
+function renderWorkspace() {
+  const queryClient = newQueryClient()
   return render(
     <QueryClientProvider client={queryClient}>
       <SessionWorkspace sessionId={SESSION} />
@@ -330,7 +335,7 @@ describe('SessionWorkspace request budget (#124 / #137)', () => {
   it("the Inspector alone, its coroutine's newest event changing every second: its timeline adds at most 6 a minute (Part 7)", async () => {
     // In the workspace test above, how often the Inspector sees a new event depends on how often the workspace renders
     // inside its 15 s act() rounds. Here it gets one update per fake second, as on a live page, whatever that cadence.
-    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: shouldRetryQuery } } })
+    const queryClient = newQueryClient()
     const worker = { id: 'c-1', jobId: 'j-1', parentId: null, scopeId: 's', label: 'worker', state: CoroutineState.ACTIVE }
     const inspector = (liveSeq?: number) => (
       <QueryClientProvider client={queryClient}>
