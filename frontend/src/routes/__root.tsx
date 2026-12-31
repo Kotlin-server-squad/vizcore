@@ -1,4 +1,5 @@
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
+import type { ErrorComponentProps } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { Card, CardBody } from '@heroui/react'
@@ -23,13 +24,15 @@ function NotFound() {
   )
 }
 
-function ErrorComponent({ error }: { error: Error }) {
+function ErrorComponent({ error }: ErrorComponentProps) {
+  // A loader can throw any value, not only an Error.
+  const message = error instanceof Error ? error.message : String(error)
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <Card className="max-w-md border-danger">
         <CardBody className="text-center">
           <h1 className="mb-2 text-2xl font-bold text-danger">Error</h1>
-          <p className="mb-4 text-default-600">{error.message}</p>
+          <p className="mb-4 text-default-600">{message}</p>
           <a href="/" className="text-primary hover:underline">
             Go back home
           </a>
