@@ -44,6 +44,27 @@ describe('RoundBar', () => {
     ])
   })
 
+  it('shows a changed label, a round that turned into a problem and a new group label, also from an equal-length list', () => {
+    const changed = [
+      { value: 'round:r1', label: 'r1 · 2 coroutines · failed', problem: true },
+      { value: 'round:r2', label: 'r2 · 7 coroutines · in progress', problem: false },
+      { value: 'round:r3', label: 'r3 · 1 coroutine · failed', problem: true },
+    ]
+    const { rerender } = render(<RoundBar {...props()} />)
+    rerender(<RoundBar {...props({ options: changed })} />)
+    const picker = screen.getByRole('combobox', { name: 'Round' })
+    let groups = within(picker).getAllByRole('group')
+    expect(within(groups[0]!).getAllByRole('option').map(o => o.textContent)).toEqual([
+      'r1 · 2 coroutines · failed',
+      'r3 · 1 coroutine · failed',
+    ])
+    expect(within(groups[1]!).getAllByRole('option').map(o => o.textContent)).toEqual(['r2 · 7 coroutines · in progress'])
+
+    rerender(<RoundBar {...props({ options: changed, problemLabel: 'With a problem · as of 1 m 9 s' })} />)
+    groups = within(picker).getAllByRole('group')
+    expect(groups.map(g => g.getAttribute('label'))).toEqual(['With a problem · as of 1 m 9 s', 'Newest first'])
+  })
+
   it('offers Ungrouped only when some coroutines have no round, and more rounds only when the server has them', async () => {
     const onLoadMore = vi.fn()
     const onChange = vi.fn()

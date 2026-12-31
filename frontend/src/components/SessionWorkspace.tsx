@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react'
+import { memo, useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, type ReactNode } from 'react'
 import {
   Card,
   CardBody,
@@ -58,7 +58,7 @@ import { deriveRunOutcome } from '@/lib/run-outcome'
 import { useRecordedSpan } from '@/hooks/use-recorded-span'
 import { countEvidence, evidenceTabLabel } from '@/lib/evidence-summary'
 import { openingDockTab, rememberDockTab, rememberedDockTab } from '@/lib/dock-tab-memory'
-import { projectActivity } from '@/lib/activity'
+import { projectActivity, type ActivityLine } from '@/lib/activity'
 import { eventSubject, resourceIds, resourceNames, type Selection } from '@/lib/selection'
 import type { CoroutinePicker } from './sync/CoroutineName'
 import { useLookCard, useLookSlot } from '@/looks/look-context'
@@ -116,10 +116,56 @@ const NODE_CAP = 200
 
 const ALL_ROUNDS: RoundChoice = { kind: 'all' }
 const NO_IDS: ReadonlySet<string> = new Set()
+const NO_ROUNDS: RoundEntry[] = []
 
 /** How the round picker names a choice. */
 function choiceValue(choice: RoundChoice): string {
   return choice.kind === 'round' ? `r|${choice.roundId}` : choice.kind
+}
+
+/**
+ * What one live event re-renders (VZ-02). A live page gets an event about every second, and each one rendered the
+ * whole workspace again. The main view is memoized, and everything it is given keeps its identity while what it
+ * shows is the same, so an event re-renders only the parts that show it (the header, the shown dock panel, a
+ * selected coroutine's Inspector).
+ */
+const MainView = memo(CoroutineCanvas)
+
+/**
+ * A dock panel's contents, drawn again only while its tab is shown (VZ-02): a hidden panel keeps what it drew, and
+ * when its tab is picked it draws the page as it is then. It stays mounted, so its reads stay subscribed (#124).
+ * Only for a panel with no effect that must follow the page while hidden (Problems, Evidence).
+ */
+const ShownOnly = memo(
+  function ShownOnly({ children }: { shown: boolean; children: ReactNode }) {
+    return <>{children}</>
+  },
+  (prev, next) => !next.shown || prev.children === next.children,
+)
+
+/** The value from the render before while the new one is equal to it, so a memoized part that reads it can skip. */
+function useSame<T>(next: T, same: (a: T, b: T) => boolean): T {
+  const kept = useRef(next)
+  if (kept.current !== next && !same(kept.current, next)) kept.current = next
+  return kept.current
+}
+
+function sameActivity(a: Map<string, ActivityLine>, b: Map<string, ActivityLine>): boolean {
+  if (a.size !== b.size) return false
+  for (const [id, line] of a) {
+    const other = b.get(id)
+    if (!other || other.text !== line.text || other.waiting !== line.waiting) return false
+  }
+  return true
+}
+
+/** A handler that keeps its identity across renders and always runs the newest `fn`, so passing it skips no update. */
+function useHandler<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+  const latest = useRef(fn)
+  useLayoutEffect(() => {
+    latest.current = fn
+  })
+  return useCallback((...args: A) => latest.current(...args), [])
 }
 
 /** Re-read the round list at most this often while live, after a snapshot refresh (Part 6 plan, "Requests"). */
@@ -567,12 +613,12 @@ export function SessionWorkspace({
     )
   }
   const dockTab: DockTabId = pickedTab ?? openingTab ?? 'inspector'
-  const selectDockTab = (tab: DockTabId) => {
+  const selectDockTab = useHandler((tab: DockTabId) => {
     setPickedTab(tab)
     rememberDockTab(sessionId, tab)
     // A tab chosen on a folded dock is a tab you want to read.
     if (dock.folded) dock.toggleFold()
-  }
+  })
 
   // --- The round bar (S-12). ---
   const captureStart = session?.captureStartAppNanos ?? null
@@ -596,8 +642,10 @@ export function SessionWorkspace({
     }
     return counts
   }, [panelCoroutines, includeVizcore])
+  // Before the first list there is none: one empty list for every render, so the options keep their identity.
+  const listedRounds = rounds.rounds.length > 0 ? rounds.rounds : NO_ROUNDS
   const roundOptions = useMemo<RoundOption[]>(() => {
-    const listed = rounds.rounds.map(e => ({
+    const listed = listedRounds.map(e => ({
       value: `r|${e.roundId}`,
       // The snapshot's count, zero included: the picker never claims members the canvas cannot draw.
       label: roundOptionLabel(e, membersByRound.get(e.roundId) ?? 0, captureStart),
@@ -612,16 +660,16 @@ export function SessionWorkspace({
       ? roundOptionLabel(known, membersByRound.get(choice.roundId) ?? 0, captureStart, { status: false })
       : `${anchor?.label ?? choice.anchorId} · ${membersByRound.get(choice.roundId) ?? 0} coroutines`
     return [{ value: `r|${choice.roundId}`, label: kept, problem: false }, ...listed]
-  }, [rounds.rounds, membersByRound, captureStart, choice, panelCoroutines])
+  }, [listedRounds, membersByRound, captureStart, choice, panelCoroutines])
   const toChoice = (value: string): RoundChoice => {
     if (value === 'all' || value === 'ungrouped' || value === 'unknown') return { kind: value }
     const roundId = value.slice(2)
     return { kind: 'round', roundId, anchorId: seenEntries.current.get(roundId)?.anchorId ?? roundId }
   }
-  const pickView = (next: RoundChoice) => {
+  const pickView = useHandler((next: RoundChoice) => {
     setPickedChoice(next)
     forget()
-  }
+  })
   // Re-read the list after a snapshot refresh while live, at most every 15 s; never while paused (it would run ahead
   // of the frozen tree).
   const roundsRef = useRef(rounds)
@@ -632,7 +680,7 @@ export function SessionWorkspace({
     if (!roundFacts || !liveStream || r.isFetching) return
     if (Date.now() - Math.max(r.dataUpdatedAt, r.errorUpdatedAt) >= ROUNDS_REFRESH_MS) void r.refetch()
   }, [dataUpdatedAt, roundFacts, liveStream])
-  const chooseFound = (id: string) => {
+  const chooseFound = useHandler((id: string) => {
     const plan = revealPlan(id, panelCoroutines, {
       stateFilter,
       includeVizcore,
@@ -662,7 +710,7 @@ export function SessionWorkspace({
     if (dock.maximised) dock.toggleMaximise()
     setReveal(prev => ({ id, key: (prev?.key ?? 0) + 1 }))
     setFindOpen(false)
-  }
+  })
   // "Show" (S-2, T-3): a drawn coroutine is found like a Find match; one the tree does not draw opens from its incident.
   // Either way focus moves to the Inspector's heading.
   const [inspectorFocus, setInspectorFocus] = useState<number | undefined>(undefined)
@@ -675,7 +723,7 @@ export function SessionWorkspace({
     }
     setInspectorFocus(k => (k ?? 0) + 1)
   }
-  const findView = (() => {
+  const findView = useMemo(() => {
     if (!findOpen || !findQuery) return null
     if (search.status === 'pending') return { status: 'pending' as const, summary: '', groups: [], moreRounds: null, note: null, unsearched: null }
     if (search.status === 'error' || !search.data)
@@ -690,54 +738,75 @@ export function SessionWorkspace({
         unsearched: unknownN,
       }),
     }
-  })()
+  }, [findOpen, findQuery, search.status, search.data, panelCoroutines, captureStart, attached, unknownN])
   // A capped view gets the bar too, for the Find its cap note points to (a one-round demo then shows Find only).
   const showRoundBar =
     roundsMode && (attached || rounds.total >= 2 || ungroupedN > 0 || unknownN > 0 || vizcoreN > 0 || cap.hidden > 0)
   const pickerChoices = roundOptions.length + 1 + (ungroupedN > 0 ? 1 : 0) + (unknownN > 0 ? 1 : 0)
-  const roundBar = showRoundBar ? (
-    <RoundBar
-      showPicker={attached || pickerChoices > 2}
-      value={choiceValue(choice)}
-      options={roundOptions}
-      allRounds
-      problemLabel={`With a problem · ${asOfLabel({ asOfAppNanos: rounds.asOfAppNanos, asOfSeq: rounds.asOfSeq ?? 0 }, captureStart)}`}
-      ungrouped={ungroupedN}
-      unknownRound={unknownN}
-      canLoadMore={rounds.canLoadMore}
-      olderRounds={rounds.canLoadMore ? 0 : Math.max(0, rounds.total - rounds.rounds.length)}
-      onChange={value => pickView(toChoice(value))}
-      onLoadMore={rounds.loadMore}
-      onPickerFocus={() => {
-        if (liveStream && !rounds.isFetching && Date.now() - rounds.dataUpdatedAt > ROUNDS_FOCUS_REFRESH_MS) void rounds.refetch()
-      }}
-      vizcoreCount={vizcoreN}
-      includeVizcore={includeVizcore}
-      onToggleVizcore={setIncludeVizcore}
-      groupToggle={
-        groupingAvailable ? { checked: grouping, onChange: (next: boolean) => setGroupByName(next) } : undefined
-      }
-      originUnknown={attached && session?.origin === 'UNKNOWN'}
-      find={{
-        results: findView,
-        onSubmit: text => {
-          // The search keeps the vizcore rule it was submitted with: one request per submit.
-          setFindQuery({ text, at: Date.now(), includeVizcore })
-          setFindOpen(true)
-        },
-        onChoose: id => chooseFound(id),
-        onOpenRound: roundId => {
-          pickView({ kind: 'round', roundId, anchorId: seenEntries.current.get(roundId)?.anchorId ?? roundId })
-          setFindOpen(false)
-        },
-        onClose: () => setFindOpen(false),
-      }}
-    />
-  ) : attached && isLiveView && (session?.coroutines.length ?? 0) > 0 && (!roundFacts || rounds.status === 'error') ? (
-    <div data-look-part="round-bar" className="border-b border-default-200 px-3 py-1.5 text-xs text-default-500">
-      Rounds unavailable for this session
-    </div>
-  ) : null
+  // The round bar's handlers keep their identity, and the bar is built again only when what it shows changes (VZ-02).
+  const onRoundChange = useHandler((value: string) => pickView(toChoice(value)))
+  const onLoadMoreRounds = useHandler(() => rounds.loadMore())
+  const onPickerFocus = useHandler(() => {
+    if (liveStream && !rounds.isFetching && Date.now() - rounds.dataUpdatedAt > ROUNDS_FOCUS_REFRESH_MS) void rounds.refetch()
+  })
+  const onFindSubmit = useHandler((text: string) => {
+    // The search keeps the vizcore rule it was submitted with: one request per submit.
+    setFindQuery({ text, at: Date.now(), includeVizcore })
+    setFindOpen(true)
+  })
+  const onOpenRound = useHandler((roundId: string) => {
+    pickView({ kind: 'round', roundId, anchorId: seenEntries.current.get(roundId)?.anchorId ?? roundId })
+    setFindOpen(false)
+  })
+  const closeFind = useCallback(() => setFindOpen(false), [])
+  const groupToggle = useMemo(
+    () => (groupingAvailable ? { checked: grouping, onChange: (next: boolean) => setGroupByName(next) } : undefined),
+    [groupingAvailable, grouping],
+  )
+  const find = useMemo(
+    () => ({ results: findView, onSubmit: onFindSubmit, onChoose: chooseFound, onOpenRound, onClose: closeFind }),
+    [findView, onFindSubmit, chooseFound, onOpenRound, closeFind],
+  )
+  const problemLabel = `With a problem · ${asOfLabel({ asOfAppNanos: rounds.asOfAppNanos, asOfSeq: rounds.asOfSeq ?? 0 }, captureStart)}`
+  const olderRounds = rounds.canLoadMore ? 0 : Math.max(0, rounds.total - rounds.rounds.length)
+  const choiceKey = choiceValue(choice)
+  const originUnknown = attached && session?.origin === 'UNKNOWN'
+  const roundsUnavailable =
+    attached && isLiveView && (session?.coroutines.length ?? 0) > 0 && (!roundFacts || rounds.status === 'error')
+  const roundBar = useMemo(
+    () =>
+      showRoundBar ? (
+        <RoundBar
+          showPicker={attached || pickerChoices > 2}
+          value={choiceKey}
+          options={roundOptions}
+          allRounds
+          problemLabel={problemLabel}
+          ungrouped={ungroupedN}
+          unknownRound={unknownN}
+          canLoadMore={rounds.canLoadMore}
+          olderRounds={olderRounds}
+          onChange={onRoundChange}
+          onLoadMore={onLoadMoreRounds}
+          onPickerFocus={onPickerFocus}
+          vizcoreCount={vizcoreN}
+          includeVizcore={includeVizcore}
+          onToggleVizcore={setIncludeVizcore}
+          groupToggle={groupToggle}
+          originUnknown={originUnknown}
+          find={find}
+        />
+      ) : roundsUnavailable ? (
+        <div data-look-part="round-bar" className="border-b border-default-200 px-3 py-1.5 text-xs text-default-500">
+          Rounds unavailable for this session
+        </div>
+      ) : null,
+    [
+      showRoundBar, attached, pickerChoices, choiceKey, roundOptions, problemLabel, ungroupedN, unknownN,
+      rounds.canLoadMore, olderRounds, onRoundChange, onLoadMoreRounds, onPickerFocus, vizcoreN, includeVizcore,
+      groupToggle, originUnknown, find, roundsUnavailable,
+    ],
+  )
   const capScope: CapScope = !roundsMode
     ? 'view'
     : choice.kind === 'round'
@@ -755,8 +824,10 @@ export function SessionWorkspace({
         : null,
     [reveal, forcedIds, viewCoroutines, renderedCoroutines],
   )
-  const canvasNotes: CanvasNote[] = [
-    ...(liveStream && liveEvents.length >= LIVE_EVENTS_MAX
+  const historyFull = liveStream && liveEvents.length >= LIVE_EVENTS_MAX
+  const summaryOnly = isLiveView ? (session?.summaryOnlyCount ?? 0) : 0
+  const canvasNotes = useMemo<CanvasNote[]>(() => [
+    ...(historyFull
       ? [{ key: 'history' as const, text: `The Events tab, the second lines and the Locks, Channels, Flows and Jobs sections read the newest ${LIVE_EVENTS_MAX.toLocaleString('en-US')} events this page received.` }]
       : []),
     ...(foundPathCut
@@ -767,10 +838,10 @@ export function SessionWorkspace({
           },
         ]
       : []),
-    ...(isLiveView && (session?.summaryOnlyCount ?? 0) > 0
-      ? [{ key: 'summary-only' as const, text: `${session!.summaryOnlyCount!.toLocaleString('en-US')} coroutines are known only from their summaries (their events were trimmed) and are not drawn.` }]
+    ...(summaryOnly > 0
+      ? [{ key: 'summary-only' as const, text: `${summaryOnly.toLocaleString('en-US')} coroutines are known only from their summaries (their events were trimmed) and are not drawn.` }]
       : []),
-  ]
+  ], [historyFull, foundPathCut, summaryOnly])
   const emptyReason =
     roundsMode && viewCoroutines.length === 0 && !includeVizcore && vizcoreN > 0 && choice.kind !== 'round'
       ? ('vizcore-hidden' as const)
@@ -788,7 +859,8 @@ export function SessionWorkspace({
   // What each coroutine waits for or holds (S-6), and the resources' names,
   // from the same events as the rest of the page: live, paused or at the
   // replay cursor — so they refresh with every new event.
-  const activity = useMemo(() => projectActivity(panelEvents), [panelEvents])
+  // Kept while every line reads the same, so an event that changes no line does not re-render the main view.
+  const activity = useSame(useMemo(() => projectActivity(panelEvents), [panelEvents]), sameActivity)
   const names = useMemo(() => resourceNames(panelEvents), [panelEvents])
   const resources = useMemo(() => resourceIds(panelEvents), [panelEvents])
   // A coroutine the snapshot does not hold is not offered as a selection:
@@ -965,6 +1037,82 @@ export function SessionWorkspace({
         ? { kind: 'unavailable' }
         : { kind: 'loading' }
 
+  // What the main view is given keeps its identity while what it shows is the same (VZ-02).
+  const selectFromView = useHandler((id: string) => {
+    setSelection(isGroupId(id) ? { kind: 'group', id } : { kind: 'coroutine', id })
+    // A selection is read in the Inspector: show it (S-4).
+    selectDockTab('inspector')
+  })
+  const selectTimelineRow = useHandler((id: string) => {
+    setSelection({ kind: 'coroutine', id })
+    selectDockTab('inspector')
+  })
+  const toggleCompleted = useHandler(() => {
+    setShowCompleted(prev => !prev)
+    // A filter the user picks after a find is theirs: the found path is no longer forced (S-12).
+    forget()
+  })
+  const changeStateFilter = useHandler((next: StateFilter) => {
+    setStateFilter(next)
+    forget()
+  })
+  const timelineView = useMemo(
+    () =>
+      sessionTimeline.timeline && (
+        <TimelineView
+          timeline={sessionTimeline.timeline}
+          rows={renderedCoroutines}
+          cursor={sessionTimeline.cursor}
+          note={sessionTimeline.note}
+          selectedId={selectedCoroutineId}
+          onSelect={selectTimelineRow}
+        />
+      ),
+    [sessionTimeline.timeline, renderedCoroutines, sessionTimeline.cursor, sessionTimeline.note, selectedCoroutineId, selectTimelineRow],
+  )
+  // The state bar (D-4): what the session is doing, and the canvas filter.
+  const stateBar = useMemo(
+    () => <StateBar bare counts={stateCounts} filter={stateFilter} onFilterChange={changeStateFilter} />,
+    [stateCounts, stateFilter, changeStateFilter],
+  )
+  const canvasCapNote = capNote({
+    total: cap.total,
+    rendered: cap.rendered.length,
+    found: cap.found,
+    cap: NODE_CAP,
+    scope: capScope,
+    canFind: roundsMode && choice.kind !== 'unknown',
+    coroutines: groups && groups.size > 0 ? poolSize : undefined,
+  })
+  // T-3's session summary: live, from /metrics; at a moment (replay, shared link), the same tiles computed from what
+  // the tree shows at that moment (M-1). Built again only when what it shows changes, not on every event (VZ-02).
+  const sessionCoroutineCount = session?.coroutineCount ?? 0
+  const sessionEventCount = session?.eventCount ?? 0
+  const inspectorEmptyState = useMemo(
+    () =>
+      isLiveView ? (
+        <SessionSummary
+          sessionId={sessionId}
+          enabled={!readOnly}
+          coroutineCount={sessionCoroutineCount}
+          eventCount={sessionEventCount}
+          counts={health?.counts}
+          captureStartAppNanos={captureStart}
+        />
+      ) : oneMoment.moment && momentMetrics ? (
+        <MomentSummary
+          metrics={momentMetrics}
+          moment={oneMoment.moment}
+          coroutineCount={panelCoroutines.length}
+          incomplete={oneMoment.incomplete}
+        />
+      ) : undefined,
+    [
+      isLiveView, sessionId, readOnly, sessionCoroutineCount, sessionEventCount, health?.counts, captureStart,
+      oneMoment.moment, momentMetrics, panelCoroutines.length, oneMoment.incomplete,
+    ],
+  )
+
   // isPending too: a paused retry (background tab, offline) is still loading,
   // not a missing session (#139).
   if (isLoading || (isPending === true && !sessionError)) {
@@ -1100,42 +1248,16 @@ export function SessionWorkspace({
         overview: { counts: stateCounts, coroutines: viewCoroutines, activity },
         main: (
           <GraphFirstViewContext.Provider value={reportFirstView}>
-          <CoroutineCanvas
+          <MainView
             coroutines={renderedCoroutines}
             viewMode={viewMode}
             onViewModeChange={setViewMode}
-            timeline={
-              sessionTimeline.timeline && (
-                <TimelineView
-                  timeline={sessionTimeline.timeline}
-                  rows={renderedCoroutines}
-                  cursor={sessionTimeline.cursor}
-                  note={sessionTimeline.note}
-                  selectedId={selectedCoroutineId}
-                  onSelect={(id: string) => {
-                    setSelection({ kind: 'coroutine', id })
-                    selectDockTab('inspector')
-                  }}
-                />
-              )
-            }
+            timeline={timelineView}
             completedCount={completedCount}
             allFinished={allFinished}
             showCompleted={showCompleted}
-            onToggleCompleted={() => {
-              setShowCompleted(prev => !prev)
-              // A filter the user picks after a find is theirs: the found path is no longer forced (S-12).
-              forget()
-            }}
-            capNote={capNote({
-              total: cap.total,
-              rendered: cap.rendered.length,
-              found: cap.found,
-              cap: NODE_CAP,
-              scope: capScope,
-              canFind: roundsMode && choice.kind !== 'unknown',
-              coroutines: groups && groups.size > 0 ? poolSize : undefined,
-            })}
+            onToggleCompleted={toggleCompleted}
+            capNote={canvasCapNote}
             notes={canvasNotes}
             roundBar={roundBar}
             loadingRounds={roundFacts && attached && rounds.status === 'pending'}
@@ -1145,29 +1267,14 @@ export function SessionWorkspace({
             childTotals={childTotals}
             pendingChildCounts={pendingChildCounts}
             stateFilter={stateFilter}
-            stateBar={
-              // The state bar (D-4): what the session is doing, and the canvas filter.
-              <StateBar
-                bare
-                counts={stateCounts}
-                filter={stateFilter}
-                onFilterChange={next => {
-                  setStateFilter(next)
-                  forget()
-                }}
-              />
-            }
+            stateBar={stateBar}
             isDemo={isDemo}
             // A selected group is ringed like a coroutine (S-12).
             selectedCoroutineId={selection?.kind === 'group' ? selection.id : selectedCoroutineId}
             activity={activity}
             // One selection in every mode (S-2, S-11): in replay and in a shared
             // link the Inspector shows it at the page's moment (Part 8, M-5).
-            onSelect={(id: string) => {
-              setSelection(isGroupId(id) ? { kind: 'group', id } : { kind: 'coroutine', id })
-              // A selection is read in the Inspector: show it (S-4).
-              selectDockTab('inspector')
-            }}
+            onSelect={selectFromView}
             groups={groups}
             onToggleGroup={toggleGroup}
             panelRef={panelRef}
@@ -1203,6 +1310,7 @@ export function SessionWorkspace({
             }
           >
             <DockTabPanel id="problems" selected={dockTab === 'problems'}>
+              <ShownOnly shown={dockTab === 'problems'}>
               <ProblemsPanel
                 result={sessionHealth}
                 captureStartAppNanos={captureStart}
@@ -1228,6 +1336,7 @@ export function SessionWorkspace({
                 checks={checksLine}
                 sampled={attached}
               />
+              </ShownOnly>
             </DockTabPanel>
             <DockTabPanel id="inspector" selected={dockTab === 'inspector'}>
               {selectedGroup && (
@@ -1263,27 +1372,7 @@ export function SessionWorkspace({
                 focusKey={inspectorFocus}
                 liveSeq={selectedLiveSeq}
                 pendingSelectionNote={pendingSelectionNote}
-                // T-3's session summary: live, from /metrics; at a moment (replay, shared link),
-                // the same tiles computed from what the tree shows at that moment (M-1).
-                emptyState={
-                  isLiveView ? (
-                    <SessionSummary
-                      sessionId={sessionId}
-                      enabled={!readOnly}
-                      coroutineCount={session.coroutineCount}
-                      eventCount={session.eventCount}
-                      counts={health?.counts}
-                      captureStartAppNanos={captureStart}
-                    />
-                  ) : oneMoment.moment && momentMetrics ? (
-                    <MomentSummary
-                      metrics={momentMetrics}
-                      moment={oneMoment.moment}
-                      coroutineCount={panelCoroutines.length}
-                      incomplete={oneMoment.incomplete}
-                    />
-                  ) : undefined
-                }
+                emptyState={inspectorEmptyState}
                 threadActivity={panelThreadActivity}
                 // Back to the session summary (T-3) from a selection.
                 onClearSelection={() => setSelection(null)}
@@ -1294,6 +1383,7 @@ export function SessionWorkspace({
               </div>
             </DockTabPanel>
             <DockTabPanel id="evidence" selected={dockTab === 'evidence'}>
+              <ShownOnly shown={dockTab === 'evidence'}>
               {/* What the resources did (M-1/M-2), and — where the rung is the
                   reason nothing was captured — what unlocks it (D-5). */}
               <EvidencePanels
@@ -1312,6 +1402,7 @@ export function SessionWorkspace({
                 onSelectResource={setSelection}
                 moment={oneMoment.moment}
               />
+              </ShownOnly>
             </DockTabPanel>
             <DockTabPanel id="events" selected={dockTab === 'events'}>
               {/* Mounted only while shown: a long event list is the heaviest
@@ -1332,6 +1423,7 @@ export function SessionWorkspace({
               )}
             </DockTabPanel>
             <DockTabPanel id="learn" selected={dockTab === 'learn'}>
+              {/* Not ShownOnly: the story's "Show chapters as the run reaches them" passes chapters while hidden. */}
               <LearnPanel
                 story={
                   story && (

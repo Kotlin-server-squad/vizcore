@@ -5,6 +5,8 @@ import type { ReactNode } from 'react'
 import { SessionWorkspace } from './SessionWorkspace'
 import { apiClient } from '@/lib/api-client'
 import { shouldRetryQuery } from '@/lib/query-client'
+import { CoroutineState } from '@/types/api'
+import { Inspector } from './workspace/Inspector/Inspector'
 
 /**
  * Request budget for an open workspace (#124 / #137).
@@ -24,6 +26,9 @@ vi.mock('./CoroutineTreeGraph', () => ({
   CoroutineTreeGraph: () => <div data-testid="coroutine-tree-graph" />,
 }))
 vi.mock('./export/ExportMenu', () => ({ ExportMenu: () => <div data-testid="export-menu" /> }))
+// The dock's learn panel only draws what the workspace hands it (it has no query hook), and the workspace renders
+// it again on every event. The evidence panels stay real: DispatcherOverview in them reads /threads.
+vi.mock('./workspace/LearnPanel', () => ({ LearnPanel: () => <div data-testid="learn-panel" /> }))
 vi.mock('@/hooks/use-record-replay', () => ({
   useRecordReplay: () => ({
     canRecord: false,
@@ -164,12 +169,17 @@ function requestCount() {
   return fetchMock.mock.calls.length + FakeEventSource.instances.length
 }
 
-function renderWorkspace() {
-  const queryClient = new QueryClient({
+// The production retry policy, so a failing read costs what it costs on a live page.
+function newQueryClient() {
+  return new QueryClient({
     defaultOptions: {
       queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: shouldRetryQuery },
     },
   })
+}
+
+function renderWorkspace() {
+  const queryClient = newQueryClient()
   return render(
     <QueryClientProvider client={queryClient}>
       <SessionWorkspace sessionId={SESSION} />
@@ -186,9 +196,27 @@ async function advance(ms: number, step = 1000, each?: (t: number) => void) {
   }
 }
 
+/** How much fake time one act() round of a long stretch covers: every round renders the whole workspace again. */
+const CHUNK = 15_000
+
+/**
+ * One event every fake second for `ms`, from a fake interval, so the act() rounds can be 15 s long: one round per
+ * event made each stream test take seconds of CPU (#124 / #137, VZ-02). Returns how many events it emitted.
+ */
+async function streamEvents(ms: number, emit: () => void) {
+  let emitted = 0
+  const ticker = setInterval(() => {
+    emit()
+    emitted++
+  }, 1000)
+  await advance(ms, CHUNK)
+  clearInterval(ticker)
+  return emitted
+}
+
 const MINUTE = 60_000
 
-describe('SessionWorkspace request budget (#124 / #137)', { timeout: 30_000 }, () => {
+describe('SessionWorkspace request budget (#124 / #137)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     fetchMock.mockClear()
@@ -209,7 +237,7 @@ describe('SessionWorkspace request budget (#124 / #137)', { timeout: 30_000 }, (
     const afterLoad = requestCount()
     expect(screen.getByRole('button', { name: 'Resume view' })).toBeInTheDocument()
 
-    await advance(5 * MINUTE)
+    await advance(5 * MINUTE, CHUNK)
 
     // The old 2 s metrics + threads polls alone were 60 requests a minute.
     expect(requestCount() - afterLoad).toBe(0)
@@ -251,7 +279,7 @@ describe('SessionWorkspace request budget (#124 / #137)', { timeout: 30_000 }, (
 
     // A new event every second for five minutes.
     let seq = 1
-    await advance(5 * MINUTE, 1000, () => {
+    const emitted = await streamEvents(5 * MINUTE, () => {
       es.emit('CoroutineSuspended', {
         kind: 'CoroutineSuspended',
         sessionId: SESSION,
@@ -260,6 +288,7 @@ describe('SessionWorkspace request budget (#124 / #137)', { timeout: 30_000 }, (
         coroutineId: 'c-1',
       })
     })
+    expect(emitted).toBe(300)
 
     const perMinute = (requestCount() - start) / 5
     // Three reads (snapshot, threads, metrics) per 5 s refresh window at most (36), plus the round list at most every
@@ -292,14 +321,36 @@ describe('SessionWorkspace request budget (#124 / #137)', { timeout: 30_000 }, (
     const fetchesBefore = fetchMock.mock.calls.length
     const start = requestCount()
     let seq = 1
-    await advance(5 * MINUTE, 1000, () => {
+    const emitted = await streamEvents(5 * MINUTE, () => {
       es.emit('CoroutineSuspended', { kind: 'CoroutineSuspended', sessionId: SESSION, seq: seq++, tsNanos: seq, coroutineId: 'c-1' })
     })
+    expect(emitted).toBe(300)
     const timelineReads = fetchMock.mock.calls.slice(fetchesBefore).filter(([u]) => String(u).includes('/coroutines/c-1/timeline'))
     expect(timelineReads.length / 5).toBeLessThanOrEqual(6)
     expect(timelineReads.length).toBeGreaterThan(0)
     // 46 for the page (see above) + 6 for the selected coroutine's timeline.
     expect((requestCount() - start) / 5).toBeLessThanOrEqual(52)
+  })
+
+  it("the Inspector alone, its coroutine's newest event changing every second: its timeline adds at most 6 a minute (Part 7)", async () => {
+    // In the workspace test above, how often the Inspector sees a new event depends on how often the workspace renders
+    // inside its 15 s act() rounds. Here it gets one update per fake second, as on a live page, whatever that cadence.
+    const queryClient = newQueryClient()
+    const worker = { id: 'c-1', jobId: 'j-1', parentId: null, scopeId: 's', label: 'worker', state: CoroutineState.ACTIVE }
+    const inspector = (liveSeq?: number) => (
+      <QueryClientProvider client={queryClient}>
+        <Inspector sessionId={SESSION} coroutine={worker} readOnly={false} liveSeq={liveSeq} />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(inspector())
+    await advance(15_000)
+    const fetchesBefore = fetchMock.mock.calls.length
+    let seq = 0
+    await advance(5 * MINUTE, 1000, () => rerender(inspector(++seq)))
+    expect(seq).toBe(300)
+    const timelineReads = fetchMock.mock.calls.slice(fetchesBefore).filter(([u]) => String(u).includes('/coroutines/c-1/timeline'))
+    expect(timelineReads.length / 5).toBeLessThanOrEqual(6)
+    expect(timelineReads.length).toBeGreaterThan(0)
   })
 
   it('stream ON but SSE down: falls back to a slow poll, still well under the limit', async () => {

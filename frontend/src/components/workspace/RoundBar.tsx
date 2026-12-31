@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { memo, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 /** One round in the picker, already labelled by the caller (`roundOptionLabel`). */
 export interface RoundOption {
@@ -114,8 +114,6 @@ export function RoundBar({
   children,
 }: RoundBarProps) {
   const pickerId = useId()
-  const problem = options.filter(o => o.problem)
-  const rest = options.filter(o => !o.problem)
   return (
     <div
       data-look-part="round-bar"
@@ -138,24 +136,7 @@ export function RoundBar({
             className="max-w-[22rem] truncate rounded-medium border border-default-200 bg-default-100 px-2 py-1 text-xs text-foreground"
           >
             {allRounds && <option value="all">All rounds</option>}
-            {problem.length > 0 && (
-              <optgroup label={problemLabel}>
-                {problem.map(o => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {rest.length > 0 && (
-              <optgroup label="Newest first">
-                {rest.map(o => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </optgroup>
-            )}
+            <RoundOptionGroups options={options} problemLabel={problemLabel} />
             {ungrouped > 0 && <option value="ungrouped">{`Ungrouped (${ungrouped.toLocaleString('en-US')})`}</option>}
             {unknownRound > 0 && <option value="unknown">{`Round unknown (${unknownRound.toLocaleString('en-US')})`}</option>}
             {canLoadMore && <option value={LOAD_MORE}>Show 50 more rounds…</option>}
@@ -198,6 +179,50 @@ export function RoundBar({
       )}
     </div>
   )
+}
+
+/**
+ * The listed rounds, problem rounds first. A big app lists up to 200 of them, and a live page renders the bar again on
+ * every event it gets (about once a second): the options render again only when one of them, or the group's label,
+ * changed, not on every event. The caller derives a new array on each refresh, so they are compared by content.
+ */
+const RoundOptionGroups = memo(
+  function RoundOptionGroups({ options, problemLabel }: { options: RoundOption[]; problemLabel: string }) {
+    const problem = options.filter(o => o.problem)
+    const rest = options.filter(o => !o.problem)
+    return (
+      <>
+        {problem.length > 0 && (
+          <optgroup label={problemLabel}>
+            {problem.map(o => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {rest.length > 0 && (
+          <optgroup label="Newest first">
+            {rest.map(o => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </>
+    )
+  },
+  (before, after) => before.problemLabel === after.problemLabel && sameOptions(before.options, after.options),
+)
+
+function sameOptions(a: RoundOption[], b: RoundOption[]): boolean {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  return a.every((o, i) => {
+    const other = b[i]!
+    return o.value === other.value && o.label === other.label && o.problem === other.problem
+  })
 }
 
 function FindInRounds({ results, onSubmit, onChoose, onOpenRound, onClose }: RoundBarProps['find']) {
