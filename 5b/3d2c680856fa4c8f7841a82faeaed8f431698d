@@ -1,0 +1,47 @@
+frontend/src/components/workspace/RoundBar.test.tsx
+  s_b6af1355f484ad::t_dc2e5301d91479 47-67
+frontend/src/components/workspace/RoundBar.tsx
+  s_b6af1355f484ad::t_5f3375309f9412 1,139,184-227
+frontend/src/components/SessionWorkspace.request-budget.test.tsx
+  s_b6af1355f484ad::t_318748bd2bd4c0 31,199-216,219,240,282,291,324,327
+  s_b6af1355f484ad::t_015120efe0040b 29-30
+  s_b6af1355f484ad::t_6a2196724f83a6 8-9
+  s_b6af1355f484ad::t_87737972916826 335,339-355
+  s_b6af1355f484ad::t_bef68a00c30237 336-337
+  s_b6af1355f484ad::t_153773e87d05f2 172-174,179-182,338
+docs/lessons/2026-12-06-four-frontend-tests-fail-under-load.md
+  s_b6af1355f484ad::t_a7ec41a5a7fbfb 69-87,100-102,160-164
+  s_b6af1355f484ad::t_fe64814ea8760c 88-94
+  s_b6af1355f484ad::t_5b4615c1c4885b 96-99,103-121,154-159
+  s_b6af1355f484ad::t_5264070233234d 122-128,134-153
+  s_b6af1355f484ad::t_8eae5d4f3caaca 129-133
+  s_b6af1355f484ad::t_b651543f7639a6 165-175
+docs/lessons/READ-FIRST.md
+  s_b6af1355f484ad::t_2747e88fd0e92a 8
+frontend/src/components/SessionWorkspace.render-cut.test.tsx
+  s_b6af1355f484ad::t_bf6c4e82c65609 1-15,17-46,57-166
+  s_b6af1355f484ad::t_507e34d4e5f027 167-192,216
+  s_b6af1355f484ad::t_4594805fa209d1 16,47-56,193,199-200,204,205,208,215
+  s_b6af1355f484ad::t_a9b8ef24934d1d 194-198,201-203,206-207,209-214
+frontend/src/components/SessionWorkspace.tsx
+  s_b6af1355f484ad::t_91771f4497d21b 155,746,751,755,763,784,790,794-795,807,1040-1104
+  s_b6af1355f484ad::t_69a734c1ab5e38 828-830
+  s_b6af1355f484ad::t_a4a676ce59cdea 1,61,119,126-128,131-136,138-154,156-170,616,621,645-646,648,663,669,672,683,713,726,741,747-750,752-754,756-762,764-783,785-789,791-793,796-806,808-809,827,841-842,844,862-863,1105-1115,1251,1255,1259-1260,1270,1277,1313,1339,1375,1386,1405
+  s_b6af1355f484ad::t_7e2ef509c08039 129-130,137,1426
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5b3d2c680856fa4c8f7841a82faeaed8f431698d",
+  "prompts": {},
+  "sessions": {
+    "s_b6af1355f484ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4389665-5453-4a99-9c54-c38dded64e64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}
