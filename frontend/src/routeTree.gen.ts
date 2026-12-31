@@ -9,41 +9,26 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SessionsIndexRouteImport } from './routes/sessions/index'
-import { Route as ScenariosIndexRouteImport } from './routes/scenarios/index'
-import { Route as GalleryIndexRouteImport } from './routes/gallery/index'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as CompareIndexRouteImport } from './routes/compare/index'
-import { Route as SharedTokenRouteImport } from './routes/shared.$token'
-import { Route as SessionsSessionIdRouteImport } from './routes/sessions/$sessionId'
-import { Route as ScenariosBuilderRouteImport } from './routes/scenarios/builder'
-import { Route as GallerySlugRouteImport } from './routes/gallery/$slug'
 import { Route as ExperimentsLooksRouteImport } from './routes/experiments/looks'
+import { Route as GalleryIndexRouteImport } from './routes/gallery/index'
+import { Route as GallerySlugRouteImport } from './routes/gallery/$slug'
+import { Route as ScenariosIndexRouteImport } from './routes/scenarios/index'
+import { Route as ScenariosBuilderRouteImport } from './routes/scenarios/builder'
+import { Route as SessionsIndexRouteImport } from './routes/sessions/index'
+import { Route as SessionsSessionIdRouteImport } from './routes/sessions/$sessionId'
+import { Route as SharedTokenRouteImport } from './routes/shared.$token'
 
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SessionsIndexRoute = SessionsIndexRouteImport.update({
-  id: '/sessions/',
-  path: '/sessions/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScenariosIndexRoute = ScenariosIndexRouteImport.update({
-  id: '/scenarios/',
-  path: '/scenarios/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GalleryIndexRoute = GalleryIndexRouteImport.update({
-  id: '/gallery/',
-  path: '/gallery/',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompareIndexRoute = CompareIndexRouteImport.update({
@@ -51,19 +36,14 @@ const CompareIndexRoute = CompareIndexRouteImport.update({
   path: '/compare/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SharedTokenRoute = SharedTokenRouteImport.update({
-  id: '/shared/$token',
-  path: '/shared/$token',
+const ExperimentsLooksRoute = ExperimentsLooksRouteImport.update({
+  id: '/experiments/looks',
+  path: '/experiments/looks',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SessionsSessionIdRoute = SessionsSessionIdRouteImport.update({
-  id: '/sessions/$sessionId',
-  path: '/sessions/$sessionId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScenariosBuilderRoute = ScenariosBuilderRouteImport.update({
-  id: '/scenarios/builder',
-  path: '/scenarios/builder',
+const GalleryIndexRoute = GalleryIndexRouteImport.update({
+  id: '/gallery/',
+  path: '/gallery/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GallerySlugRoute = GallerySlugRouteImport.update({
@@ -71,9 +51,29 @@ const GallerySlugRoute = GallerySlugRouteImport.update({
   path: '/gallery/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ExperimentsLooksRoute = ExperimentsLooksRouteImport.update({
-  id: '/experiments/looks',
-  path: '/experiments/looks',
+const ScenariosIndexRoute = ScenariosIndexRouteImport.update({
+  id: '/scenarios/',
+  path: '/scenarios/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScenariosBuilderRoute = ScenariosBuilderRouteImport.update({
+  id: '/scenarios/builder',
+  path: '/scenarios/builder',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SessionsIndexRoute = SessionsIndexRouteImport.update({
+  id: '/sessions/',
+  path: '/sessions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SessionsSessionIdRoute = SessionsSessionIdRouteImport.update({
+  id: '/sessions/$sessionId',
+  path: '/sessions/$sessionId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SharedTokenRoute = SharedTokenRouteImport.update({
+  id: '/shared/$token',
+  path: '/shared/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -85,10 +85,10 @@ export interface FileRoutesByFullPath {
   '/scenarios/builder': typeof ScenariosBuilderRoute
   '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/shared/$token': typeof SharedTokenRoute
-  '/compare': typeof CompareIndexRoute
-  '/gallery': typeof GalleryIndexRoute
-  '/scenarios': typeof ScenariosIndexRoute
-  '/sessions': typeof SessionsIndexRoute
+  '/compare/': typeof CompareIndexRoute
+  '/gallery/': typeof GalleryIndexRoute
+  '/scenarios/': typeof ScenariosIndexRoute
+  '/sessions/': typeof SessionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -127,10 +127,10 @@ export interface FileRouteTypes {
     | '/scenarios/builder'
     | '/sessions/$sessionId'
     | '/shared/$token'
-    | '/compare'
-    | '/gallery'
-    | '/scenarios'
-    | '/sessions'
+    | '/compare/'
+    | '/gallery/'
+    | '/scenarios/'
+    | '/sessions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -175,13 +175,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
@@ -189,53 +182,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sessions/': {
-      id: '/sessions/'
-      path: '/sessions'
-      fullPath: '/sessions'
-      preLoaderRoute: typeof SessionsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/scenarios/': {
-      id: '/scenarios/'
-      path: '/scenarios'
-      fullPath: '/scenarios'
-      preLoaderRoute: typeof ScenariosIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/gallery/': {
-      id: '/gallery/'
-      path: '/gallery'
-      fullPath: '/gallery'
-      preLoaderRoute: typeof GalleryIndexRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compare/': {
       id: '/compare/'
       path: '/compare'
-      fullPath: '/compare'
+      fullPath: '/compare/'
       preLoaderRoute: typeof CompareIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/shared/$token': {
-      id: '/shared/$token'
-      path: '/shared/$token'
-      fullPath: '/shared/$token'
-      preLoaderRoute: typeof SharedTokenRouteImport
+    '/experiments/looks': {
+      id: '/experiments/looks'
+      path: '/experiments/looks'
+      fullPath: '/experiments/looks'
+      preLoaderRoute: typeof ExperimentsLooksRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sessions/$sessionId': {
-      id: '/sessions/$sessionId'
-      path: '/sessions/$sessionId'
-      fullPath: '/sessions/$sessionId'
-      preLoaderRoute: typeof SessionsSessionIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/scenarios/builder': {
-      id: '/scenarios/builder'
-      path: '/scenarios/builder'
-      fullPath: '/scenarios/builder'
-      preLoaderRoute: typeof ScenariosBuilderRouteImport
+    '/gallery/': {
+      id: '/gallery/'
+      path: '/gallery'
+      fullPath: '/gallery/'
+      preLoaderRoute: typeof GalleryIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gallery/$slug': {
@@ -245,11 +217,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GallerySlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/experiments/looks': {
-      id: '/experiments/looks'
-      path: '/experiments/looks'
-      fullPath: '/experiments/looks'
-      preLoaderRoute: typeof ExperimentsLooksRouteImport
+    '/scenarios/': {
+      id: '/scenarios/'
+      path: '/scenarios'
+      fullPath: '/scenarios/'
+      preLoaderRoute: typeof ScenariosIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/scenarios/builder': {
+      id: '/scenarios/builder'
+      path: '/scenarios/builder'
+      fullPath: '/scenarios/builder'
+      preLoaderRoute: typeof ScenariosBuilderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sessions/': {
+      id: '/sessions/'
+      path: '/sessions'
+      fullPath: '/sessions/'
+      preLoaderRoute: typeof SessionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sessions/$sessionId': {
+      id: '/sessions/$sessionId'
+      path: '/sessions/$sessionId'
+      fullPath: '/sessions/$sessionId'
+      preLoaderRoute: typeof SessionsSessionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared/$token': {
+      id: '/shared/$token'
+      path: '/shared/$token'
+      fullPath: '/shared/$token'
+      preLoaderRoute: typeof SharedTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
