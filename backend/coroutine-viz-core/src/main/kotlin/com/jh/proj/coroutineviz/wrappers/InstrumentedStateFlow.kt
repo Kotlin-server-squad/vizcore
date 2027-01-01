@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi::class)
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 
 package com.jh.proj.coroutineviz.wrappers
 
@@ -11,6 +11,7 @@ import com.jh.proj.coroutineviz.session.flowCollectionCancelled
 import com.jh.proj.coroutineviz.session.flowValueEmitted
 import com.jh.proj.coroutineviz.session.source.debugprobes.VizcoreInternal
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * @param flowId Unique identifier for this StateFlow
  * @param label Optional human-readable label
  */
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
 class InstrumentedStateFlow<T>(
     private val delegate: MutableStateFlow<T>,
     private val session: VizSession,

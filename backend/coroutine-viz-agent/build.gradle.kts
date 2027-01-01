@@ -55,7 +55,7 @@ dependencies {
     // BOOT-INF/lib (a child classloader, invisible to the agent's stdlib), so host-triggered
     // Kotlin reflection (Spring/Jackson) failed with KotlinReflectionNotSupportedError.
     // Bundling kotlin-reflect at the agent's stdlib version keeps the agent's system-CL
-    // Kotlin runtime a self-consistent stdlib+reflect pair. Pinned to 2.4.0 to match the
+    // Kotlin runtime a self-consistent stdlib+reflect pair. Pinned to 2.4.21 to match the
     // serialization-plugin-forced kotlin-stdlib (DebugProbes already requires the agent to
     // supply the coroutines runtime; this completes the bundled Kotlin runtime, un-relocated).
     implementation("org.jetbrains.kotlin:kotlin-reflect:2.4.21")

@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi::class)
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 
 package com.jh.proj.coroutineviz.wrappers
 
@@ -13,6 +13,7 @@ import com.jh.proj.coroutineviz.session.flowCollectionStarted
 import com.jh.proj.coroutineviz.session.flowValueEmitted
 import com.jh.proj.coroutineviz.session.source.debugprobes.VizcoreInternal
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.FlowCollector
@@ -37,6 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * @param label Optional human-readable label
  * @param extraBufferCapacity The extra buffer capacity of the flow
  */
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
 class InstrumentedSharedFlow<T>(
     private val delegate: MutableSharedFlow<T>,
     private val session: VizSession,
