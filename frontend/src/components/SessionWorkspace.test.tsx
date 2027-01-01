@@ -945,8 +945,8 @@ describe('SessionWorkspace - replay mode (RPLY-01/02/03, D-01..18)', () => {
   })
 
   it('entering replay opens at the first event + says Replay in the view pill + controller (D-13/D-15)', async () => {
-    // Provide stored events so totalEvents > 0
-    vi.doMock('@/hooks/use-sessions')
+    // Provide stored events so totalEvents > 0. The hoisted vi.mock above already
+    // mocks this module, so the dynamic import below returns that same instance.
     mockedUseSession.mockReturnValue({
       data: makeSession({ coroutineCount: 2 }),
       isLoading: false,
