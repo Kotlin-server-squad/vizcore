@@ -6,6 +6,7 @@ import com.jh.proj.coroutineviz.session.source.debugprobes.DebugProbesInstall
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.debug.DebugProbes
@@ -21,6 +22,7 @@ import kotlin.test.assertEquals
 @Tag("fresh-jvm")
 class NoCreationStacksTest {
     @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun `a coroutine created without a creation stack is unknown`() {
         DebugProbesInstall.acquire()
         var server: FakeBackend? = null

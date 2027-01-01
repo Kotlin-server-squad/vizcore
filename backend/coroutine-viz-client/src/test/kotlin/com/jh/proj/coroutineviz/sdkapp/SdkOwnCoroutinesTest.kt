@@ -27,6 +27,7 @@ import kotlin.test.fail
  */
 class SdkOwnCoroutinesTest {
     @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun `the session receives the app's coroutines and not the SDK's own`() {
         DebugProbesInstall.acquire()
         var server: FakeBackend? = null
@@ -100,6 +101,7 @@ class SdkOwnCoroutinesTest {
      * show, or null to skip one), with their context: scope name, Job, dispatcher, and whether it carries
      * VizcoreInternal.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun leakReport(
         what: String,
         leaked: List<Created>,

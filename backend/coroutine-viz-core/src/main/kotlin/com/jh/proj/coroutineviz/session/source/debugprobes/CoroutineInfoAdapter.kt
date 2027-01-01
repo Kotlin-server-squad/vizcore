@@ -2,6 +2,7 @@ package com.jh.proj.coroutineviz.session.source.debugprobes
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.DisposableHandle
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.debug.CoroutineInfo
 import kotlinx.coroutines.debug.State
@@ -195,6 +196,7 @@ class CoroutineInfoAdapter {
      * `lastObservedThread` null. The thread-aware production path is
      * [DebugProbesImplBridge.dumpRawInfos] into the [RawInfo]-based [toSnapshots].
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun toSnapshot(info: CoroutineInfo): CoroutineSnapshot =
         toSnapshot(
             RawInfo(
@@ -219,6 +221,7 @@ class CoroutineInfoAdapter {
      * snapshot (which populates `jobKeys` for every observed Job), then resolve each
      * parent Job's already-cached key.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun toSnapshots(infos: List<CoroutineInfo>): List<CoroutineSnapshot> =
         toSnapshots(
             infos.map {

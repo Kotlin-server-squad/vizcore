@@ -1,5 +1,6 @@
 package com.jh.proj.coroutineviz.session.source.debugprobes
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.debug.DebugProbes
 import org.slf4j.LoggerFactory
 import java.util.concurrent.atomic.AtomicInteger
@@ -17,6 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * release exactly once per acquire — [DebugProbesSource] enforces this via its
  * own running flag).
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 object DebugProbesInstall {
     private val logger = LoggerFactory.getLogger(DebugProbesInstall::class.java)
     private val refCount = AtomicInteger(0)

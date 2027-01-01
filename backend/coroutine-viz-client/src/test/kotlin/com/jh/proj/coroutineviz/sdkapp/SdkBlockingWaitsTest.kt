@@ -9,6 +9,7 @@ import com.jh.proj.coroutineviz.session.source.debugprobes.VizcoreInternal
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
@@ -143,6 +144,7 @@ class SdkBlockingWaitsTest {
     }
 
     /** Waits until a coroutine created in the SDK's [function] exists and two polls completed, then calls [release]. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun holdUntilPolled(
         function: String,
         release: () -> Unit,
