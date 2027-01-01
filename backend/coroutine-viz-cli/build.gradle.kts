@@ -1,6 +1,6 @@
 plugins {
-    kotlin("jvm") version "2.3.21"
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.0"
+    kotlin("jvm") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
     application
     // Shadow fat-JAR plugin (SDK-02). Pinned to exactly 9.4.3 — the johnrengelman/shadow
     // lineage's maintained successor (GradleUp org). Legitimacy verified on the Gradle
