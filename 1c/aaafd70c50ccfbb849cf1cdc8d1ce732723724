@@ -1,0 +1,27 @@
+docs/plans/2027-01-02-vz-03-major-upgrades.md
+  s_b6af1355f484ad::t_1020fc516ef289 1-44,46,48-68,73,75-81,88-90,93-95,97-119,122-131,134,137,139,143-149,156-158,160-163,177-178,180,184-186,189-192,199-200,202-204,206-212
+  s_b6af1355f484ad::t_0ba7e67b092a19 205
+  s_b6af1355f484ad::t_425440c1037410 45,47,71-72,82-87,91-92,120-121,135-136,140-142,164-176,181-183,187-188,193-198,201
+  s_b6af1355f484ad::t_0d8d386a50cb47 154-155
+  s_b6af1355f484ad::t_052fa9cf751b42 69-70,74,96
+  s_b6af1355f484ad::t_4cdb9656a86ad8 132-133,138,159
+  s_b6af1355f484ad::t_3ad5e651ab81af 152-153
+  s_b6af1355f484ad::t_32743df48e79fb 151
+  s_b6af1355f484ad::t_6d50fa41a5475b 150,179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1caaafd70c50ccfbb849cf1cdc8d1ce732723724",
+  "prompts": {},
+  "sessions": {
+    "s_b6af1355f484ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4389665-5453-4a99-9c54-c38dded64e64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "hermanngeorge15 <hermann.george15@gmail.com>"
+    }
+  }
+}
