@@ -147,8 +147,9 @@ interop (name each one and the error in the PR text)
 
 **Done when:** tailwindcss and `@tailwindcss/postcss` 4.3.5 and `@heroui/react` 2.8.10 are installed
 (`package.json`: `^4.3.5`, `^4.3.5`, `~2.8.10`); `autoprefixer` is gone from `package.json` (Tailwind 4
-does its job); `postcss.config.js` uses `@tailwindcss/postcss`; `src/index.css` imports Tailwind with
-`@import` and no longer has `@tailwind` directives; the built CSS has Tailwind's utilities and
+does its job); `postcss.config.js` uses `@tailwindcss/postcss`; `src/index.css` imports Tailwind with the
+single `@import 'tailwindcss'` the upgrade tool writes (not its three parts one by one) and no
+longer has `@tailwind` directives; the built CSS has Tailwind's utilities and
 HeroUI's own light and dark theme (`[data-theme=light]`, `[data-theme=dark]`), not only the looks'
 overrides of its variables. They land together because HeroUI 2.8 is built for Tailwind 4.
 
